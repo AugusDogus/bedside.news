@@ -34,7 +34,7 @@ export function PostComposer() {
     <>
       <Button
         size="lg"
-        className="h-9 rounded-full px-4"
+        className="h-8 shrink-0 rounded-full px-3 text-[0.8rem] sm:h-9 sm:px-4 sm:text-sm"
         onClick={() => setOpen(true)}
       >
         New update

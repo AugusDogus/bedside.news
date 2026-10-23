@@ -9,7 +9,7 @@ import { currentRole } from "@/lib/session";
 export default function Home() {
   return (
     <main className="flex flex-1 flex-col">
-      <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-6">
+      <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-6">
         <Wordmark />
         <Suspense fallback={null}>
           <HeaderAction />
@@ -37,7 +37,7 @@ async function HeaderAction() {
   return (
     <Link
       href="/enter"
-      className="text-sm text-muted-foreground transition-colors hover:text-foreground"
+      className="shrink-0 text-sm text-muted-foreground transition-colors hover:text-foreground"
     >
       Post an update
     </Link>
