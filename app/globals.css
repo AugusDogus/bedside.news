@@ -28,8 +28,8 @@
   --color-card: var(--card);
   --color-surface: var(--surface);
   --color-ink-soft: var(--ink-soft);
-  --color-clay: var(--clay);
-  --color-clay-dark: var(--clay-dark);
+  --color-sage: var(--sage);
+  --color-sage-deep: var(--sage-deep);
   --color-line: var(--line);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
@@ -40,17 +40,17 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Warm paper palette, inspired by clawd.rip */
+/* Neutral off-white with a sage green accent */
 :root {
   color-scheme: light;
-  --canvas: #faf9f5;
-  --surface: #f0eee6;
-  --ink: #141413;
-  --ink-soft: #4f4942;
-  --muted-ink: #81796f;
-  --clay: #d97757;
-  --clay-dark: #8e3f2f;
-  --line: #d8d0c3;
+  --canvas: #f7f7f4;
+  --surface: #edeee9;
+  --ink: #161816;
+  --ink-soft: #454a44;
+  --muted-ink: #646a62;
+  --sage: #6f8f72;
+  --sage-deep: #3d5841;
+  --line: #d4d8cf;
 
   --background: var(--canvas);
   --foreground: var(--ink);
@@ -58,7 +58,7 @@
   --card-foreground: var(--ink);
   --popover: var(--canvas);
   --popover-foreground: var(--ink);
-  --primary: var(--clay-dark);
+  --primary: var(--sage-deep);
   --primary-foreground: var(--canvas);
   --secondary: var(--surface);
   --secondary-foreground: var(--ink);
@@ -69,21 +69,21 @@
   --destructive: #b3412e;
   --border: var(--line);
   --input: var(--line);
-  --ring: var(--clay);
+  --ring: var(--sage);
   --radius: 0.625rem;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
-    --canvas: #1f1d19;
-    --surface: #282520;
-    --ink: #ece7dd;
-    --ink-soft: #c8bfb1;
-    --muted-ink: #968d80;
-    --clay: #e08862;
-    --clay-dark: #e8a085;
-    --line: #454036;
+    --canvas: #1a1c1a;
+    --surface: #222522;
+    --ink: #e8ebe6;
+    --ink-soft: #c0c6bd;
+    --muted-ink: #8f978d;
+    --sage: #9cb89d;
+    --sage-deep: #b8cfb8;
+    --line: #3b4039;
     --primary-foreground: var(--canvas);
     --destructive: #e8806b;
   }

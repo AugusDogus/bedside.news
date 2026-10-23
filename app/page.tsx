@@ -19,7 +19,7 @@ export default function Home() {
 
       <section className="mx-auto w-full max-w-6xl px-6 pt-20 pb-20 md:pt-32 md:pb-28">
         <h1 className="font-serif text-[clamp(2.75rem,7vw,5.25rem)] leading-[0.98] font-medium text-balance">
-          How <span className="text-clay">John</span> is doing.
+          How <span className="text-sage">John</span> is doing.
         </h1>
         <p className="mt-6 max-w-md text-lg text-ink-soft">
           Health updates from friends, all in one place.

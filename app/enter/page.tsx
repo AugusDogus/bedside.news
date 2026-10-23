@@ -10,7 +10,7 @@ export default function EnterPage() {
       <div className="flex flex-1 items-center justify-center px-6 pb-16">
         <div className="w-full max-w-sm">
           <h1 className="font-serif text-4xl leading-tight font-medium text-balance">
-            Updates on <span className="text-clay">John</span>
+            Updates on <span className="text-sage">John</span>
           </h1>
           <p className="mt-3 mb-8 text-ink-soft">
             Enter the password to continue. Use the posting password if you

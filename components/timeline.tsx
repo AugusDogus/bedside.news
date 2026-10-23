@@ -54,7 +54,7 @@ export function Timeline({ posts }: { posts: Post[] }) {
           <button
             type="button"
             onClick={() => setOrder(order === "newest" ? "oldest" : "newest")}
-            className="text-[0.85rem] font-medium text-clay-dark/60 underline decoration-1 underline-offset-[0.2em] transition-colors hover:text-clay-dark focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-clay-dark"
+            className="text-[0.85rem] font-medium text-sage-deep/60 underline decoration-1 underline-offset-[0.2em] transition-colors hover:text-sage-deep focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sage-deep"
           >
             {order === "newest" ? "Oldest first" : "Newest first"}
           </button>
@@ -75,7 +75,7 @@ export function Timeline({ posts }: { posts: Post[] }) {
             >
               <span
                 aria-hidden
-                className="absolute top-[0.375rem] left-0 size-3 rounded-full bg-clay shadow-[0_0_0_5px_color-mix(in_srgb,var(--clay)_16%,transparent)] md:group-odd:left-auto md:group-odd:-right-[calc(3rem+6px)] md:group-even:-left-[calc(3rem+6px)]"
+                className="absolute top-[0.375rem] left-0 size-3 rounded-full bg-sage shadow-[0_0_0_5px_color-mix(in_srgb,var(--sage)_16%,transparent)] md:group-odd:left-auto md:group-odd:-right-[calc(3rem+6px)] md:group-even:-left-[calc(3rem+6px)]"
               />
               <span
                 aria-hidden
