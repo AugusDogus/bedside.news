@@ -30,7 +30,12 @@ export function EnterForm() {
           aria-describedby={isWrong ? "password-error" : undefined}
           className="h-10 bg-background"
         />
-        <Button type="submit" size="lg" className="h-10 px-4" disabled={pending}>
+        <Button
+          type="submit"
+          size="lg"
+          className="h-10 px-4"
+          disabled={pending}
+        >
           Enter
         </Button>
       </div>
