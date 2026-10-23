@@ -15,8 +15,12 @@ bun run db:migrate
 bun run dev
 ```
 
-The site password is `Doe` (case insensitive). It lives in `lib/access.ts`.
-Changing it signs everyone out.
+## Passwords
+
+Both are case insensitive. Changing one signs out everyone who used it.
+
+- **Viewing:** `Doe`, set in `lib/access.ts`.
+- **Posting:** the `POST_PASSWORD` env var (set it in `.env.local` locally and in Vercel project settings). Entering it on the password page also grants viewing. If it's unset, nobody can post.
 
 ## Database
 

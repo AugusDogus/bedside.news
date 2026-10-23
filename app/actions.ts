@@ -1,10 +1,9 @@
 "use server";
 
 import { refresh } from "next/cache";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { Access } from "@/lib/access";
 import { Posts, type PostInput, type PostInputError } from "@/lib/posts";
+import { currentRole } from "@/lib/session";
 
 export type PostFormState =
   | { status: "idle" }
@@ -15,22 +14,31 @@ export type PostFormState =
       field: PostInputError["field"] | null;
       values: PostInput;
     }
-  | { status: "posted"; author: string };
+  | { status: "posted" };
 
 export async function createPost(
   _prev: PostFormState,
   formData: FormData,
 ): Promise<PostFormState> {
-  const token = (await cookies()).get(Access.cookieName)?.value;
-  if (!Access.isTokenValid(token)) {
+  const role = await currentRole();
+  if (role === null) {
     redirect("/enter");
   }
 
   const values: PostInput = {
-    author: String(formData.get("author") ?? ""),
     title: String(formData.get("title") ?? ""),
     body: String(formData.get("body") ?? ""),
   };
+
+  if (role !== "poster") {
+    return {
+      status: "error",
+      message:
+        "Only people with the posting password can post. Nothing was saved. Ask whoever runs this site for it.",
+      field: null,
+      values,
+    };
+  }
 
   const parsed = Posts.parse(formData);
   if (!parsed.ok) {
@@ -56,5 +64,5 @@ export async function createPost(
   }
 
   refresh();
-  return { status: "posted", author: parsed.value.author };
+  return { status: "posted" };
 }

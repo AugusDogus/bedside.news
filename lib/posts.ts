@@ -6,7 +6,7 @@ import { POST_LIMITS } from "@/lib/post-limits";
 
 export type { Post };
 
-export type PostInput = Pick<NewPost, "author" | "title" | "body">;
+export type PostInput = Pick<NewPost, "title" | "body">;
 
 export type PostInputError = {
   field: keyof PostInput;
@@ -22,27 +22,17 @@ function parse(
   formData: FormData,
 ): { ok: true; value: PostInput } | { ok: false; error: PostInputError } {
   const input: PostInput = {
-    author: readField(formData, "author"),
     title: readField(formData, "title"),
     body: readField(formData, "body"),
   };
 
-  if (!input.author) {
-    return {
-      ok: false,
-      error: {
-        field: "author",
-        message: "Add your name so people know who posted.",
-      },
-    };
-  }
   if (!input.title) {
     return {
       ok: false,
       error: { field: "title", message: "Add a short title for the update." },
     };
   }
-  for (const field of ["author", "title", "body"] as const) {
+  for (const field of ["title", "body"] as const) {
     if (input[field].length > POST_LIMITS[field]) {
       return {
         ok: false,

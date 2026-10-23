@@ -3,6 +3,12 @@
 import { useActionState, useState } from "react";
 import { createPost, type PostFormState } from "@/app/actions";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -21,82 +27,87 @@ export function PostComposer() {
     initialState,
   );
 
-  if (!open) {
-    return (
-      <Button size="lg" className="h-9 px-4" onClick={() => setOpen(true)}>
-        Post an update
-      </Button>
-    );
-  }
-
   const values = state.status === "error" ? state.values : undefined;
   const invalidField = state.status === "error" ? state.field : null;
-  const lastAuthor = state.status === "posted" ? state.author : undefined;
 
   return (
-    <form
-      action={action}
-      className="flex max-w-xl flex-col gap-4 rounded-xl border bg-background p-5 shadow-[0_1px_0_var(--line)]"
-    >
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="author">Your name</Label>
-        <Input
-          id="author"
-          name="author"
-          required
-          maxLength={POST_LIMITS.author}
-          autoComplete="name"
-          defaultValue={values?.author ?? lastAuthor}
-          aria-invalid={invalidField === "author" || undefined}
-          className="h-9"
-        />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="title">Title</Label>
-        <Input
-          id="title"
-          name="title"
-          required
-          maxLength={POST_LIMITS.title}
-          placeholder="Out of surgery"
-          defaultValue={values?.title}
-          aria-invalid={invalidField === "title" || undefined}
-          className="h-9"
-        />
-      </div>
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="body">
-          Update{" "}
-          <span className="font-normal text-muted-foreground">(optional)</span>
-        </Label>
-        <Textarea
-          id="body"
-          name="body"
-          maxLength={POST_LIMITS.body}
-          defaultValue={values?.body}
-          aria-invalid={invalidField === "body" || undefined}
-          className="min-h-32"
-        />
-      </div>
-      {state.status === "error" && (
-        <p role="alert" className="text-sm text-destructive">
-          {state.message}
-        </p>
-      )}
-      <div className="flex gap-2">
-        <Button type="submit" size="lg" className="h-9 px-4" disabled={pending}>
-          {pending ? "Posting…" : "Post update"}
-        </Button>
-        <Button
-          type="button"
-          variant="ghost"
-          size="lg"
-          className="h-9 px-4"
-          onClick={() => setOpen(false)}
+    <>
+      <Button
+        size="lg"
+        className="h-9 rounded-full px-4"
+        onClick={() => setOpen(true)}
+      >
+        New update
+      </Button>
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogContent
+          showCloseButton={false}
+          className="gap-0 p-6 sm:max-w-lg"
         >
-          Cancel
-        </Button>
-      </div>
-    </form>
+          <DialogTitle className="font-serif text-2xl leading-tight font-medium">
+            New update
+          </DialogTitle>
+          <DialogDescription className="mt-1">
+            Everyone with the site password will see this.
+          </DialogDescription>
+          <form action={action} className="mt-6 flex flex-col gap-5">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="title">Title</Label>
+              <Input
+                id="title"
+                name="title"
+                required
+                autoFocus
+                maxLength={POST_LIMITS.title}
+                placeholder="Out of surgery"
+                defaultValue={values?.title}
+                aria-invalid={invalidField === "title" || undefined}
+                className="h-10"
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="body">
+                Details{" "}
+                <span className="font-normal text-muted-foreground">
+                  (optional)
+                </span>
+              </Label>
+              <Textarea
+                id="body"
+                name="body"
+                maxLength={POST_LIMITS.body}
+                defaultValue={values?.body}
+                aria-invalid={invalidField === "body" || undefined}
+                className="min-h-36"
+              />
+            </div>
+            {state.status === "error" && (
+              <p role="alert" className="text-sm text-destructive">
+                {state.message}
+              </p>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="lg"
+                className="h-9 rounded-full px-4"
+                onClick={() => setOpen(false)}
+              >
+                Cancel
+              </Button>
+              <Button
+                type="submit"
+                size="lg"
+                className="h-9 rounded-full px-4"
+                disabled={pending}
+              >
+                {pending ? "Posting…" : "Post update"}
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </>
   );
 }

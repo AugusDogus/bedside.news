@@ -4,15 +4,16 @@ import { Access } from "@/lib/access";
 const ENTER_PATH = "/enter";
 
 export function proxy(request: NextRequest) {
-  const hasAccess = Access.isTokenValid(
+  const role = Access.roleFromToken(
     request.cookies.get(Access.cookieName)?.value,
   );
   const isEnterPage = request.nextUrl.pathname === ENTER_PATH;
 
-  if (!hasAccess && !isEnterPage) {
+  if (role === null && !isEnterPage) {
     return NextResponse.redirect(new URL(ENTER_PATH, request.url));
   }
-  if (hasAccess && isEnterPage) {
+  // Viewers may still open the enter page to switch to the posting password.
+  if (role === "poster" && isEnterPage) {
     return NextResponse.redirect(new URL("/", request.url));
   }
   return NextResponse.next();

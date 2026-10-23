@@ -11,10 +11,13 @@ export async function enter(
   formData: FormData,
 ): Promise<EnterState> {
   const password = formData.get("password");
-  if (typeof password !== "string" || !Access.isPasswordCorrect(password)) {
+  const role =
+    typeof password === "string" ? Access.roleForPassword(password) : null;
+  const token = role === null ? null : Access.tokenFor(role);
+  if (token === null) {
     return { status: "wrong-password" };
   }
 
-  (await cookies()).set(Access.cookieName, Access.token, Access.cookieOptions);
+  (await cookies()).set(Access.cookieName, token, Access.cookieOptions);
   redirect("/");
 }
