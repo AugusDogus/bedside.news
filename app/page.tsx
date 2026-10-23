@@ -20,9 +20,6 @@ export default function Home() {
         <h1 className="font-serif text-[clamp(2.75rem,7vw,5.25rem)] leading-[0.98] font-medium text-balance">
           How <span className="text-sage">John</span> is doing.
         </h1>
-        <p className="mt-6 max-w-md text-lg text-ink-soft">
-          Health updates from friends, all in one place.
-        </p>
       </section>
 
       <section className="flex-1 bg-linear-to-b from-background to-surface to-40%">
