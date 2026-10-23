@@ -1,5 +1,6 @@
 import "server-only";
 import { desc } from "drizzle-orm";
+import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
 import { posts, type NewPost, type Post } from "@/db/schema";
 import { POST_LIMITS } from "@/lib/post-limits";
@@ -46,7 +47,15 @@ function parse(
   return { ok: true, value: input };
 }
 
-function listNewestFirst(): Promise<Post[]> {
+// Cache tag for the post list. Expire it after any write so readers see the change.
+const TAG = "posts";
+
+// Cached so the list is prerendered into the page shell and served without a
+// database round trip. Kept until a new post expires the tag.
+async function listNewestFirst(): Promise<Post[]> {
+  "use cache";
+  cacheLife("max");
+  cacheTag(TAG);
   return db.select().from(posts).orderBy(desc(posts.createdAt), desc(posts.id));
 }
 
@@ -54,4 +63,4 @@ async function create(input: PostInput): Promise<void> {
   await db.insert(posts).values(input);
 }
 
-export const Posts = { parse, listNewestFirst, create } as const;
+export const Posts = { tag: TAG, parse, listNewestFirst, create } as const;

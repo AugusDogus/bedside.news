@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { connection } from "next/server";
 import { Suspense } from "react";
 import { PostComposer } from "@/components/post-composer";
 import { Timeline } from "@/components/timeline";
@@ -28,15 +27,7 @@ export default function Home() {
 
       <section className="flex-1 bg-linear-to-b from-background to-surface to-40%">
         <div className="mx-auto w-full max-w-5xl px-6 pb-24">
-          <Suspense
-            fallback={
-              <p className="text-center text-sm text-muted-foreground">
-                Loading updates…
-              </p>
-            }
-          >
-            <Updates />
-          </Suspense>
+          <Updates />
         </div>
       </section>
     </main>
@@ -57,7 +48,6 @@ async function HeaderAction() {
 }
 
 async function Updates() {
-  await connection();
   const posts = await Posts.listNewestFirst();
   return <Timeline posts={posts} />;
 }

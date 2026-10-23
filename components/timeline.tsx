@@ -1,36 +1,32 @@
 "use client";
 
-import { useState, useSyncExternalStore } from "react";
+import { useState } from "react";
 import type { Post } from "@/db/schema";
 
 type Order = "newest" | "oldest";
 
-const dateFormat = new Intl.DateTimeFormat(undefined, {
+// Times are shown in one fixed timezone so the server-rendered page matches
+// what the browser renders, with no blank dates while the page loads.
+const TIME_ZONE = "America/Chicago";
+
+const dateFormat = new Intl.DateTimeFormat("en-US", {
   month: "short",
   day: "numeric",
   year: "numeric",
+  timeZone: TIME_ZONE,
 });
 
-const timeFormat = new Intl.DateTimeFormat(undefined, {
+const timeFormat = new Intl.DateTimeFormat("en-US", {
   hour: "numeric",
   minute: "2-digit",
+  timeZone: TIME_ZONE,
+  timeZoneName: "short",
 });
 
-const noopSubscribe = () => () => {};
-
-// Dates are formatted in the reader's timezone, which the server doesn't know,
-// so they render only once the client has hydrated.
-function LocalDateTime({ date }: { date: Date }) {
-  const isClient = useSyncExternalStore(
-    noopSubscribe,
-    () => true,
-    () => false,
-  );
+function PostDate({ date }: { date: Date }) {
   return (
     <time dateTime={date.toISOString()}>
-      {isClient
-        ? `${dateFormat.format(date)} · ${timeFormat.format(date)}`
-        : " "}
+      {dateFormat.format(date)} · {timeFormat.format(date)}
     </time>
   );
 }
@@ -83,7 +79,7 @@ export function Timeline({ posts }: { posts: Post[] }) {
               />
               <article>
                 <p className="text-sm leading-6 font-semibold text-muted-foreground">
-                  <LocalDateTime date={post.createdAt} />
+                  <PostDate date={post.createdAt} />
                 </p>
                 <h2 className="mt-3 font-serif text-[1.75rem] leading-[1.15] font-medium text-balance md:text-[1.9rem]">
                   {post.title}

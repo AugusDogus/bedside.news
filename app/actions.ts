@@ -1,6 +1,6 @@
 "use server";
 
-import { refresh } from "next/cache";
+import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { Posts, type PostInput, type PostInputError } from "@/lib/posts";
 import { currentRole } from "@/lib/session";
@@ -63,6 +63,6 @@ export async function createPost(
     };
   }
 
-  refresh();
+  updateTag(Posts.tag);
   return { status: "posted" };
 }
