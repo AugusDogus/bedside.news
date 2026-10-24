@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Newsreader } from "next/font/google";
 import "./globals.css";
 
@@ -32,6 +32,16 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
   },
   robots: { index: false, follow: false },
+  // Home Screen app name and icon on iPhone (iOS ignores the manifest's PNG icons).
+  appleWebApp: { capable: true, title: "John", statusBarStyle: "default" },
+  icons: { apple: "/apple-touch-icon.png" },
+};
+
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f7f7f4" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a1c1a" },
+  ],
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

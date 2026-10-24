@@ -3,9 +3,14 @@ import { Suspense } from "react";
 import { PostComposer } from "@/components/post-composer";
 import { Timeline } from "@/components/timeline";
 import { Wordmark } from "@/components/wordmark";
+import { InstalledAppPrompt } from "@/components/installed-app-prompt";
 import { Posts } from "@/lib/posts";
+import { Push } from "@/lib/push";
 import { currentRole } from "@/lib/session";
 import { Sms } from "@/lib/sms";
+
+const heroLink =
+  "text-[0.95rem] text-sage-deep/70 underline decoration-1 underline-offset-[0.2em] transition-colors hover:text-sage-deep";
 
 export default function Home() {
   return (
@@ -21,14 +26,21 @@ export default function Home() {
         <h1 className="font-serif text-[clamp(2.75rem,7vw,5.25rem)] leading-[0.98] font-medium text-balance">
           How <span className="text-sage">John</span> is doing.
         </h1>
-        {Sms.isEnabled() && (
-          <Link
-            href="/subscribe"
-            className="mt-6 inline-block text-[0.95rem] text-sage-deep/70 underline decoration-1 underline-offset-[0.2em] transition-colors hover:text-sage-deep"
-          >
-            Get a text when there&apos;s a new update
-          </Link>
-        )}
+        <div className="mt-6 flex flex-col items-start gap-2">
+          {Push.isEnabled() && (
+            <>
+              <InstalledAppPrompt />
+              <Link href="/notifications" className={heroLink}>
+                Get notified about new updates
+              </Link>
+            </>
+          )}
+          {Sms.isEnabled() && (
+            <Link href="/subscribe" className={heroLink}>
+              Get a text when there&apos;s a new update
+            </Link>
+          )}
+        </div>
       </section>
 
       <section className="flex-1 bg-linear-to-b from-background to-surface to-40%">
@@ -42,7 +54,9 @@ export default function Home() {
 
 async function HeaderAction() {
   const role = await currentRole();
-  if (role === "poster") return <PostComposer canText={Sms.isEnabled()} />;
+  if (role === "poster") {
+    return <PostComposer canNotify={Push.isEnabled() || Sms.isEnabled()} />;
+  }
   return (
     <Link
       href="/enter"

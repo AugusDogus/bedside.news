@@ -11,11 +11,22 @@ const PUBLIC_PATHS = new Set([
   "/terms",
   "/sms-opt-in.png",
   "/api/telnyx/webhook",
+  // Browsers fetch these without the site cookie when installing the app or
+  // registering the push service worker. They contain nothing private.
+  "/manifest.webmanifest",
+  "/sw.js",
+  "/apple-touch-icon.png",
 ]);
+const PUBLIC_PREFIXES = ["/icons/"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (PUBLIC_PATHS.has(pathname)) return NextResponse.next();
+  if (
+    PUBLIC_PATHS.has(pathname) ||
+    PUBLIC_PREFIXES.some((p) => pathname.startsWith(p))
+  ) {
+    return NextResponse.next();
+  }
 
   const role = Access.roleFromToken(
     request.cookies.get(Access.cookieName)?.value,

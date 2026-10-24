@@ -17,8 +17,8 @@ import { POST_LIMITS } from "@/lib/post-limits";
 
 const initialState: PostFormState = { status: "idle" };
 
-// canText: whether texting is configured, so the "text subscribers" option is offered.
-export function PostComposer({ canText }: { canText: boolean }) {
+// canNotify: whether push or texting is configured, so the "notify" option is offered.
+export function PostComposer({ canNotify }: { canNotify: boolean }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(
     async (prev: PostFormState, formData: FormData) => {
@@ -83,11 +83,11 @@ export function PostComposer({ canText }: { canText: boolean }) {
                 className="min-h-36"
               />
             </div>
-            {canText && (
+            {canNotify && (
               <div className="flex items-center gap-3">
                 <Checkbox id="notify" name="notify" />
                 <Label htmlFor="notify" className="font-normal">
-                  Text subscribers about this update
+                  Notify subscribers about this update
                 </Label>
               </div>
             )}

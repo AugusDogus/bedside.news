@@ -157,3 +157,51 @@
     }
   }
 }
+
+/* Tap indicator in the iPhone install walkthrough: appears, presses, holds */
+.tap-ring {
+  animation: tap 1100ms cubic-bezier(0.23, 1, 0.32, 1) 350ms both;
+}
+
+@keyframes tap {
+  0% {
+    opacity: 0;
+    scale: 1.6;
+  }
+  35% {
+    opacity: 1;
+    scale: 1;
+  }
+  50% {
+    scale: 0.82;
+  }
+  65%,
+  100% {
+    opacity: 1;
+    scale: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tap-ring {
+    animation: none;
+  }
+}
+
+/* Current-step caption under the walkthrough phone fades in on each step */
+.step-caption {
+  animation: caption-in 260ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@keyframes caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .step-caption {
+    animation: none;
+  }
+}
