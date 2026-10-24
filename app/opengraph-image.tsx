@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
 // Link preview card. Shown to anyone a link is sent to, so it carries no health details.
+// Centered so iOS, which crops the middle square for share-sheet thumbnails, still shows it whole.
 export const alt = "John's Health Updates";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
@@ -17,37 +18,50 @@ export default async function Image() {
         height: "100%",
         display: "flex",
         flexDirection: "column",
+        alignItems: "center",
         justifyContent: "center",
-        padding: "0 96px",
         background: "#f7f7f4",
         color: "#161816",
         fontFamily: "Newsreader",
       }}
     >
-      {/* Lucide "hospital" icon (ISC license) */}
-      <svg
-        width="120"
-        height="120"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="#3d5841"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
+      {/* The Home Screen app icon: Lucide "hospital" (ISC license) on sage */}
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          width: 168,
+          height: 168,
+          borderRadius: 38,
+          background: "#3d5841",
+        }}
       >
-        <path d="M12 7v4" />
-        <path d="M14 21v-3a2 2 0 0 0-4 0v3" />
-        <path d="M14 9h-4" />
-        <path d="M18 11h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2" />
-        <path d="M18 21V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16" />
-      </svg>
+        <svg
+          width="96"
+          height="96"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="#f7f7f4"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path d="M12 7v4" />
+          <path d="M14 21v-3a2 2 0 0 0-4 0v3" />
+          <path d="M14 9h-4" />
+          <path d="M18 11h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2" />
+          <path d="M18 21V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16" />
+        </svg>
+      </div>
       <div
         style={{
           display: "flex",
           flexDirection: "column",
-          marginTop: 44,
-          fontSize: 112,
-          lineHeight: 1.02,
+          alignItems: "center",
+          marginTop: 40,
+          fontSize: 76,
+          lineHeight: 1.05,
         }}
       >
         <span style={{ color: "#6f8f72" }}>{"John's"}</span>
