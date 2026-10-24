@@ -14,6 +14,16 @@ export function EnterForm() {
 
   return (
     <form action={action} className="flex flex-col gap-3">
+      {/* Without a username field, Safari treats this as a sign-up form and
+          offers "Use Strong Password?". This makes it a normal sign-in. */}
+      <input
+        type="text"
+        name="username"
+        autoComplete="username"
+        defaultValue="John's Health Updates"
+        hidden
+        readOnly
+      />
       <Label htmlFor="password" className="sr-only">
         Password
       </Label>
