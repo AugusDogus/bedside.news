@@ -4,6 +4,7 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { Posts, type PostInput, type PostInputError } from "@/lib/posts";
+import { Push } from "@/lib/push";
 import { currentRole } from "@/lib/session";
 import { Sms } from "@/lib/sms";
 import { Subscribers } from "@/lib/subscribers";
@@ -67,10 +68,15 @@ export async function createPost(
   }
 
   updateTag(Posts.tag);
-  if (formData.get("notify") === "on" && Sms.isEnabled()) {
+  if (formData.get("notify") === "on") {
     const title = parsed.value.title;
-    // Runs after the response so the poster isn't kept waiting on Telnyx.
-    after(() => Subscribers.notifyNewUpdate(title));
+    // Runs after the response so the poster isn't kept waiting on push services or Telnyx.
+    after(() =>
+      Promise.all([
+        Push.isEnabled() ? Push.notifyNewUpdate(title) : null,
+        Sms.isEnabled() ? Subscribers.notifyNewUpdate(title) : null,
+      ]),
+    );
   }
   return { status: "posted" };
 }

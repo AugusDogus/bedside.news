@@ -26,3 +26,15 @@ export const subscribers = sqliteTable("subscribers", {
 });
 
 export type Subscriber = typeof subscribers.$inferSelect;
+
+// Browsers/devices that turned on push notifications. One row per device.
+export const pushSubscriptions = sqliteTable("push_subscriptions", {
+  // The push service URL for this device; unique per subscription.
+  endpoint: text("endpoint").primaryKey(),
+  // Encryption keys from the browser's PushSubscription (base64url).
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
