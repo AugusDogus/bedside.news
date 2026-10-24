@@ -14,7 +14,7 @@ const newsreader = Newsreader({
 
 export const metadata: Metadata = {
   title: "John",
-  description: "Health updates for John, shared by friends.",
+  description: "Health updates for John.",
   robots: { index: false, follow: false },
 };
 
