@@ -230,7 +230,7 @@ function PushControls({ vapidPublicKey }: { vapidPublicKey: string }) {
           </Lead>
           <Button
             size="lg"
-            className="h-11 self-start rounded-full px-5 text-[0.95rem] active:scale-[0.97]"
+            className="h-11 gap-2 self-start rounded-full px-5 text-[0.95rem] active:scale-[0.97] has-data-[icon=inline-start]:pl-4"
             disabled={busy}
             onClick={turnOn}
           >
@@ -306,7 +306,7 @@ function OpenInSafari() {
       <Button
         variant="secondary"
         size="lg"
-        className="h-10 self-start rounded-full px-4 active:scale-[0.97]"
+        className="h-10 gap-2 self-start rounded-full px-4 active:scale-[0.97] has-data-[icon=inline-start]:pl-3.5"
         onClick={async () => {
           await navigator.clipboard.writeText(
             "https://bedside.news/notifications",
