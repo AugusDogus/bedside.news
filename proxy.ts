@@ -45,6 +45,7 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|icon.svg|opengraph-image|twitter-image).*)",
+    // _vercel: Vercel Web Analytics script and page-view beacons.
+    "/((?!_next/static|_next/image|_vercel|favicon.ico|icon.svg|opengraph-image|twitter-image).*)",
   ],
 };
