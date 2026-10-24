@@ -12,9 +12,25 @@ const newsreader = Newsreader({
   subsets: ["latin"],
 });
 
+const TITLE = "John's Health Updates";
+const DESCRIPTION = "Health updates for John.";
+
 export const metadata: Metadata = {
-  title: "John",
-  description: "Health updates for John.",
+  metadataBase: new URL("https://bedside.news"),
+  title: TITLE,
+  description: DESCRIPTION,
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: TITLE,
+    title: TITLE,
+    description: DESCRIPTION,
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: TITLE,
+    description: DESCRIPTION,
+  },
   robots: { index: false, follow: false },
 };
 
