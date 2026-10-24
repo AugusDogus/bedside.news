@@ -1,5 +1,6 @@
 "use client";
 
+import { track } from "@vercel/analytics";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   removePushSubscription,
@@ -50,8 +51,11 @@ function base64UrlToBytes(base64Url: string): Uint8Array<ArrayBuffer> {
 }
 
 // Push subscription state and actions for this device. Only call on devices
-// where Device.detect() is "supported".
-export function usePushSubscription(vapidPublicKey: string) {
+// where Device.detect() is "supported". `where` labels analytics events.
+export function usePushSubscription(
+  vapidPublicKey: string,
+  where: "home" | "page",
+) {
   const [state, setState] = useState<PushState>({ kind: "checking" });
   const [busy, setBusy] = useState(false);
   // True while the browser is showing (or quietly holding) its permission
@@ -140,6 +144,10 @@ export function usePushSubscription(vapidPublicKey: string) {
         return;
       }
       setState({ kind: "on", subscription });
+      track("Notifications on", {
+        where,
+        installed_app: Device.isStandalone(),
+      });
       setNotice({
         tone: "ok",
         text: "You're all set. We'll notify this device about new updates.",
@@ -162,6 +170,7 @@ export function usePushSubscription(vapidPublicKey: string) {
       await removePushSubscription(subscription.endpoint);
       await subscription.unsubscribe();
       setState({ kind: "off" });
+      track("Notifications off", { where });
       setNotice({ tone: "ok", text: "Notifications are off for this device." });
     } catch (error) {
       console.error("Turning off notifications failed", error);

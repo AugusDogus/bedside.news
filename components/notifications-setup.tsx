@@ -1,7 +1,8 @@
 "use client";
 
 import { BellRing, Check, Copy } from "lucide-react";
-import { useState } from "react";
+import { track } from "@vercel/analytics";
+import { useEffect, useState } from "react";
 import { IosInstallGuide } from "@/components/ios-install-guide";
 import { PermissionHint } from "@/components/permission-hint";
 import { Button } from "@/components/ui/button";
@@ -29,6 +30,10 @@ export function NotificationsSetup({
             Screen. It takes about 20 seconds:
           </Lead>
           <IosInstallGuide legacy={device === "ios-safari-legacy"} />
+          <TrackOnce
+            name="iPhone guide viewed"
+            ios={device === "ios-safari-legacy" ? "legacy" : "26"}
+          />
         </section>
       );
     case "ios-other-browser":
@@ -54,7 +59,7 @@ export function NotificationsSetup({
 
 function PushControls({ vapidPublicKey }: { vapidPublicKey: string }) {
   const { state, busy, awaitingAnswer, notice, turnOn, turnOff, test } =
-    usePushSubscription(vapidPublicKey);
+    usePushSubscription(vapidPublicKey, "page");
 
   return (
     <section className="flex max-w-md flex-col gap-6">
@@ -162,6 +167,14 @@ function OpenInSafari() {
       </Button>
     </section>
   );
+}
+
+// Records one analytics event when shown.
+function TrackOnce({ name, ios }: { name: string; ios: string }) {
+  useEffect(() => {
+    track(name, { ios });
+  }, [name, ios]);
+  return null;
 }
 
 function Lead({ children }: { children: React.ReactNode }) {

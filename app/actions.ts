@@ -3,6 +3,7 @@
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
+import { trackServerEvent } from "@/lib/analytics";
 import { Posts, type PostInput, type PostInputError } from "@/lib/posts";
 import { Push } from "@/lib/push";
 import { currentRole } from "@/lib/session";
@@ -68,7 +69,9 @@ export async function createPost(
   }
 
   updateTag(Posts.tag);
-  if (formData.get("notify") === "on") {
+  const notify = formData.get("notify") === "on";
+  await trackServerEvent("Post published", { notify });
+  if (notify) {
     const title = parsed.value.title;
     // Runs after the response so the poster isn't kept waiting on push services or Telnyx.
     after(() =>

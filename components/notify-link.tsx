@@ -45,8 +45,10 @@ function InPlaceNotify({
   vapidPublicKey: string;
   linkClassName: string;
 }) {
-  const { state, busy, awaitingAnswer, notice, turnOn } =
-    usePushSubscription(vapidPublicKey);
+  const { state, busy, awaitingAnswer, notice, turnOn } = usePushSubscription(
+    vapidPublicKey,
+    "home",
+  );
 
   if (state.kind === "on") {
     return (
