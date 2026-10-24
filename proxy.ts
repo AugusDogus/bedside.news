@@ -3,11 +3,24 @@ import { Access } from "@/lib/access";
 
 const ENTER_PATH = "/enter";
 
+// Reachable without the site password. Carriers reviewing the SMS registration
+// need the privacy policy, terms and opt-in screenshot; Telnyx posts to the
+// webhook, which authenticates by signature instead. None mention his health.
+const PUBLIC_PATHS = new Set([
+  "/privacy",
+  "/terms",
+  "/sms-opt-in.png",
+  "/api/telnyx/webhook",
+]);
+
 export function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  if (PUBLIC_PATHS.has(pathname)) return NextResponse.next();
+
   const role = Access.roleFromToken(
     request.cookies.get(Access.cookieName)?.value,
   );
-  const isEnterPage = request.nextUrl.pathname === ENTER_PATH;
+  const isEnterPage = pathname === ENTER_PATH;
 
   if (role === null && !isEnterPage) {
     return NextResponse.redirect(new URL(ENTER_PATH, request.url));

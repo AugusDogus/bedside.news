@@ -22,6 +22,15 @@ Both are case insensitive. Changing one signs out everyone who used it.
 - **Viewing:** `Doe`, set in `lib/access.ts`.
 - **Posting:** the `POST_PASSWORD` env var (set it in `.env.local` locally and in Vercel project settings). Entering it on the password page also grants viewing. If it's unset, nobody can post.
 
+## Text notifications
+
+People with the site password can subscribe at `/subscribe`. When posting, check "Text subscribers about this update" to text everyone a short note with the title and a link.
+
+- Sending goes through Telnyx on a 10DLC Sole Proprietor campaign. Set `TELNYX_API_KEY`, `TELNYX_PUBLIC_KEY` (Portal → Keys & Credentials → Public Key) and `TELNYX_FROM_NUMBER` in Vercel. Until all three are set, texting is hidden.
+- Point the messaging profile's webhook at `https://bedside.news/api/telnyx/webhook` so STOP/START replies are mirrored in the `subscribers` table. Telnyx itself blocks opted-out numbers and sends the STOP/START/HELP auto-replies.
+- Message wording lives in `lib/sms-text.ts` and must match the campaign's sample messages.
+- `/privacy`, `/terms` and `/sms-opt-in.png` are public for carrier review and must not mention health details. Regenerate the screenshot if the subscribe form changes.
+
 ## Database
 
 - Schema: `db/schema.ts`

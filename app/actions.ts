@@ -2,8 +2,11 @@
 
 import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
 import { Posts, type PostInput, type PostInputError } from "@/lib/posts";
 import { currentRole } from "@/lib/session";
+import { Sms } from "@/lib/sms";
+import { Subscribers } from "@/lib/subscribers";
 
 export type PostFormState =
   | { status: "idle" }
@@ -64,5 +67,10 @@ export async function createPost(
   }
 
   updateTag(Posts.tag);
+  if (formData.get("notify") === "on" && Sms.isEnabled()) {
+    const title = parsed.value.title;
+    // Runs after the response so the poster isn't kept waiting on Telnyx.
+    after(() => Subscribers.notifyNewUpdate(title));
+  }
   return { status: "posted" };
 }
