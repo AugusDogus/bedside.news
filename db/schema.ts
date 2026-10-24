@@ -11,3 +11,18 @@ export const posts = sqliteTable("posts", {
 
 export type Post = typeof posts.$inferSelect;
 export type NewPost = typeof posts.$inferInsert;
+
+export const subscriberStatuses = ["active", "opted_out"] as const;
+
+// People who asked for a text when a new update is posted.
+export const subscribers = sqliteTable("subscribers", {
+  // E.164, e.g. +18505550123
+  phone: text("phone").primaryKey(),
+  // "opted_out" is set when they text STOP; texting START makes them active again.
+  status: text("status", { enum: subscriberStatuses }).notNull(),
+  // When they checked the consent box on the subscribe form.
+  consentedAt: integer("consented_at", { mode: "timestamp_ms" }).notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+export type Subscriber = typeof subscribers.$inferSelect;
