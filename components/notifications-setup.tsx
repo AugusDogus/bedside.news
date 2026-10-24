@@ -1,7 +1,7 @@
 "use client";
 
 import { BellRing, Check, Copy } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
   removePushSubscription,
   savePushSubscription,
@@ -93,11 +93,14 @@ function PushControls({ vapidPublicKey }: { vapidPublicKey: string }) {
   const [state, setState] = useState<PushState>({ kind: "checking" });
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
+  // Kept from mount so turnOn can call subscribe() without awaiting first.
+  const registrationRef = useRef<ServiceWorkerRegistration | null>(null);
 
   useEffect(() => {
     let cancelled = false;
     (async () => {
       const registration = await navigator.serviceWorker.register("/sw.js");
+      registrationRef.current = registration;
       const existing = await registration.pushManager.getSubscription();
       if (cancelled) return;
       if (existing) {
@@ -119,20 +122,49 @@ function PushControls({ vapidPublicKey }: { vapidPublicKey: string }) {
   }, []);
 
   async function turnOn() {
+    const registration = registrationRef.current;
+    if (registration === null) {
+      setNotice({
+        tone: "error",
+        text: "Still getting ready. Wait a second and tap the button again.",
+      });
+      return;
+    }
     setBusy(true);
     setNotice(null);
     try {
-      // Ask first, directly from the tap: Safari only allows the prompt then.
-      const permission = await Notification.requestPermission();
-      if (permission !== "granted") {
-        setState({ kind: permission === "denied" ? "denied" : "off" });
-        return;
+      // subscribe() must be the first await after the tap: Safari only allows
+      // it during the tap, and it shows the permission prompt itself.
+      let subscription: PushSubscription;
+      try {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: base64UrlToBytes(vapidPublicKey),
+        });
+      } catch (error) {
+        if (error instanceof DOMException && error.name === "NotAllowedError") {
+          if (Notification.permission === "denied") {
+            setState({ kind: "denied" });
+          } else if (Notification.permission === "granted") {
+            // Allowed, but the device couldn't register with its push service.
+            console.error(
+              "Push subscribe rejected despite granted permission",
+              error,
+            );
+            setNotice({
+              tone: "error",
+              text: "Notifications are allowed, but this device couldn't sign up for them. Nothing was changed. Close the app completely, reopen it, and try again.",
+            });
+          } else {
+            setNotice({
+              tone: "error",
+              text: "Notifications weren't turned on. Tap the button again and choose Allow.",
+            });
+          }
+          return;
+        }
+        throw error;
       }
-      const registration = await navigator.serviceWorker.ready;
-      const subscription = await registration.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: base64UrlToBytes(vapidPublicKey),
-      });
       const saved = await savePushSubscription(subscription.toJSON());
       if (!saved.ok) {
         await subscription.unsubscribe();

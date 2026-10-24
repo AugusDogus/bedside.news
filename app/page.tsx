@@ -28,12 +28,11 @@ export default function Home() {
         </h1>
         <div className="mt-6 flex flex-col items-start gap-2">
           {Push.isEnabled() && (
-            <>
-              <InstalledAppPrompt />
+            <InstalledAppPrompt>
               <Link href="/notifications" className={heroLink}>
                 Get notified about new updates
               </Link>
-            </>
+            </InstalledAppPrompt>
           )}
           {Sms.isEnabled() && (
             <Link href="/subscribe" className={heroLink}>
