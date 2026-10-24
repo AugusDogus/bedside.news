@@ -205,3 +205,14 @@
     animation: none;
   }
 }
+
+/* "Look for the pop-up or bell" hint fades in while the browser asks for permission */
+.permission-hint {
+  animation: caption-in 240ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .permission-hint {
+    animation: none;
+  }
+}

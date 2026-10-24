@@ -1,18 +1,19 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { NotifyLink } from "@/components/notify-link";
 import { PostComposer } from "@/components/post-composer";
 import { Timeline } from "@/components/timeline";
 import { Wordmark } from "@/components/wordmark";
-import { InstalledAppPrompt } from "@/components/installed-app-prompt";
 import { Posts } from "@/lib/posts";
 import { Push } from "@/lib/push";
 import { currentRole } from "@/lib/session";
 import { Sms } from "@/lib/sms";
 
 const heroLink =
-  "text-[0.95rem] text-sage-deep/70 underline decoration-1 underline-offset-[0.2em] transition-colors hover:text-sage-deep";
+  "text-left text-[0.95rem] text-sage-deep/70 underline decoration-1 underline-offset-[0.2em] transition-colors hover:text-sage-deep";
 
 export default function Home() {
+  const vapidPublicKey = Push.publicKey();
   return (
     <main className="flex flex-1 flex-col">
       <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-6">
@@ -27,12 +28,11 @@ export default function Home() {
           How <span className="text-sage">John</span> is doing.
         </h1>
         <div className="mt-6 flex flex-col items-start gap-2">
-          {Push.isEnabled() && (
-            <InstalledAppPrompt>
-              <Link href="/notifications" className={heroLink}>
-                Get notified about new updates
-              </Link>
-            </InstalledAppPrompt>
+          {vapidPublicKey !== null && (
+            <NotifyLink
+              vapidPublicKey={vapidPublicKey}
+              linkClassName={heroLink}
+            />
           )}
           {Sms.isEnabled() && (
             <Link href="/subscribe" className={heroLink}>
