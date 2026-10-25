@@ -22,6 +22,23 @@ Both are case insensitive. Changing one signs out everyone who used it.
 - **Viewing:** `Doe`, set in `lib/access.ts`.
 - **Posting:** the `POST_PASSWORD` env var (set it in `.env.local` locally and in Vercel project settings). Entering it on the password page also grants viewing. If it's unset, nobody can post.
 
+## Posts API
+
+For scripts. Authenticate with the `POSTS_API_TOKEN` env var (separate from the posting password):
+
+```sh
+H="Authorization: Bearer $POSTS_API_TOKEN"
+curl -H "$H" https://bedside.news/api/posts                       # list, newest first, with ids
+curl -H "$H" -d '{"title":"…","body":"…"}' https://bedside.news/api/posts
+curl -H "$H" -d '{"title":"…","createdAt":"2026-10-24T14:23:00-05:00","notify":true}' https://bedside.news/api/posts
+curl -H "$H" -X PATCH -d '{"body":"…"}' https://bedside.news/api/posts/42
+curl -H "$H" -X DELETE https://bedside.news/api/posts/42
+```
+
+- `createdAt` is optional (defaults to now) and must include a timezone. `notify` (create only) defaults to `false`.
+- Unknown fields are rejected. Errors are `{ "error": { "code", "message", "field" } }`.
+- Changes show on the site immediately; editing never re-sends notifications.
+
 ## Text notifications
 
 People with the site password can subscribe at `/subscribe`. When posting, check "Text subscribers about this update" to text everyone a short note with the title and a link.

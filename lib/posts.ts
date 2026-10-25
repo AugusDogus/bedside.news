@@ -1,57 +1,22 @@
 import "server-only";
-import { desc } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
-import { posts, type NewPost, type Post } from "@/db/schema";
-import { POST_LIMITS } from "@/lib/post-limits";
+import { posts, type Post } from "@/db/schema";
+import {
+  PostInput,
+  type CreatePostInput,
+  type UpdatePostInput,
+} from "@/lib/post-input";
 
 export type { Post };
-
-export type PostInput = Pick<NewPost, "title" | "body">;
-
-export type PostInputError = {
-  field: keyof PostInput;
-  message: string;
-};
-
-function readField(formData: FormData, field: keyof PostInput): string {
-  const value = formData.get(field);
-  return typeof value === "string" ? value.trim() : "";
-}
-
-function parse(
-  formData: FormData,
-): { ok: true; value: PostInput } | { ok: false; error: PostInputError } {
-  const input: PostInput = {
-    title: readField(formData, "title"),
-    body: readField(formData, "body"),
-  };
-
-  if (!input.title) {
-    return {
-      ok: false,
-      error: { field: "title", message: "Add a short title for the update." },
-    };
-  }
-  for (const field of ["title", "body"] as const) {
-    if (input[field].length > POST_LIMITS[field]) {
-      return {
-        ok: false,
-        error: {
-          field,
-          message: `Keep this under ${POST_LIMITS[field]} characters.`,
-        },
-      };
-    }
-  }
-  return { ok: true, value: input };
-}
+export type { PostInput, PostInputError } from "@/lib/post-input";
 
 // Cache tag for the post list. Expire it after any write so readers see the change.
 const TAG = "posts";
 
 // Cached so the list is prerendered into the page shell and served without a
-// database round trip. Kept until a new post expires the tag.
+// database round trip. Kept until a write expires the tag.
 async function listNewestFirst(): Promise<Post[]> {
   "use cache";
   cacheLife("max");
@@ -59,8 +24,51 @@ async function listNewestFirst(): Promise<Post[]> {
   return db.select().from(posts).orderBy(desc(posts.createdAt), desc(posts.id));
 }
 
-async function create(input: PostInput): Promise<void> {
-  await db.insert(posts).values(input);
+async function get(id: number): Promise<Post | undefined> {
+  const rows = await db.select().from(posts).where(eq(posts.id, id));
+  return rows[0];
 }
 
-export const Posts = { tag: TAG, parse, listNewestFirst, create } as const;
+async function create(
+  input: Pick<CreatePostInput, "title" | "body"> & { createdAt?: Date | null },
+): Promise<Post> {
+  const [row] = await db
+    .insert(posts)
+    .values({
+      title: input.title,
+      body: input.body,
+      ...(input.createdAt ? { createdAt: input.createdAt } : {}),
+    })
+    .returning();
+  return row;
+}
+
+async function update(
+  id: number,
+  changes: UpdatePostInput,
+): Promise<Post | undefined> {
+  const [row] = await db
+    .update(posts)
+    .set(changes)
+    .where(eq(posts.id, id))
+    .returning();
+  return row;
+}
+
+async function remove(id: number): Promise<boolean> {
+  const deleted = await db
+    .delete(posts)
+    .where(eq(posts.id, id))
+    .returning({ id: posts.id });
+  return deleted.length > 0;
+}
+
+export const Posts = {
+  tag: TAG,
+  parse: PostInput.fromForm,
+  listNewestFirst,
+  get,
+  create,
+  update,
+  remove,
+} as const;
