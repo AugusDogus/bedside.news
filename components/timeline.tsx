@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import type { Post } from "@/db/schema";
+import { PostBody } from "@/lib/post-body";
 
 type Order = "newest" | "oldest";
 
@@ -28,6 +29,24 @@ function PostDate({ date }: { date: Date }) {
     <time dateTime={date.toISOString()}>
       {dateFormat.format(date)} · {timeFormat.format(date)}
     </time>
+  );
+}
+
+function PostBodyText({ body }: { body: string }) {
+  return PostBody.parse(body).map((segment, index) =>
+    segment.kind === "text" ? (
+      segment.text
+    ) : (
+      <a
+        key={index}
+        href={segment.href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="text-sage-deep underline decoration-1 underline-offset-[0.2em] transition-colors hover:text-foreground"
+      >
+        {segment.text}
+      </a>
+    ),
   );
 }
 
@@ -86,7 +105,7 @@ export function Timeline({ posts }: { posts: Post[] }) {
                 </h2>
                 {post.body && (
                   <p className="mt-4 font-serif text-[1.0625rem] leading-[1.7] whitespace-pre-wrap text-ink-soft">
-                    {post.body}
+                    <PostBodyText body={post.body} />
                   </p>
                 )}
               </article>

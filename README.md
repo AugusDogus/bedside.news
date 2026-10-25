@@ -38,6 +38,7 @@ curl -H "$H" -X DELETE https://bedside.news/api/posts/42
 - `createdAt` is optional (defaults to now) and must include a timezone. `notify` (create only) defaults to `false`.
 - Unknown fields are rejected. Errors are `{ "error": { "code", "message", "field" } }`.
 - Changes show on the site immediately; editing never re-sends notifications.
+- Bodies are plain text, but `[text](https://…)` renders as a link (http and https only).
 
 ## Text notifications
 
