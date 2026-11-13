@@ -85,8 +85,9 @@ export function Timeline({ posts }: { posts: Post[] }) {
           {ordered.map((post, index) => (
             <li
               key={post.id}
+              id={`post-${post.id}`}
               style={{ animationDelay: `${Math.min(index, 8) * 60}ms` }}
-              className="timeline-entry group relative pb-16 pl-10 last:pb-6 md:pl-0 md:odd:mr-[calc(50%+3rem)] md:odd:text-right md:even:ml-[calc(50%+3rem)]"
+              className="timeline-entry group relative scroll-mt-8 pb-16 pl-10 last:pb-6 md:pl-0 md:odd:mr-[calc(50%+3rem)] md:odd:text-right md:even:ml-[calc(50%+3rem)]"
             >
               <span
                 aria-hidden

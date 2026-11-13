@@ -17,8 +17,8 @@ const PUBLIC_PATHS = new Set([
   "/sw.js",
   "/apple-touch-icon.png",
 ]);
-// /api/posts authenticates with its own API key (lib/posts-api.ts).
-const PUBLIC_PREFIXES = ["/icons/", "/api/posts"];
+// /api/posts and /api/pin authenticate with their own API key (lib/posts-api.ts).
+const PUBLIC_PREFIXES = ["/icons/", "/api/posts", "/api/pin"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

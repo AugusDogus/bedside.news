@@ -2,10 +2,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { NotifyLink } from "@/components/notify-link";
 import { PostComposer } from "@/components/post-composer";
-import { SupportCard } from "@/components/support-card";
+import { PinEditor } from "@/components/pin-editor";
+import { PinnedCard } from "@/components/pinned-card";
 import { Timeline } from "@/components/timeline";
 import { Wordmark } from "@/components/wordmark";
-import { Posts } from "@/lib/posts";
+import { Pins, type Pin } from "@/lib/pins";
+import { Posts, type Post } from "@/lib/posts";
 import { Push } from "@/lib/push";
 import { currentRole } from "@/lib/session";
 import { Sms } from "@/lib/sms";
@@ -45,7 +47,7 @@ export default function Home() {
 
       <section className="flex-1 bg-linear-to-b from-background to-surface to-40%">
         <div className="mx-auto w-full max-w-5xl px-6 pb-24">
-          <SupportCard />
+          <Pinned />
           <Updates />
         </div>
       </section>
@@ -71,4 +73,49 @@ async function HeaderAction() {
 async function Updates() {
   const posts = await Posts.listNewestFirst();
   return <Timeline posts={posts} />;
+}
+
+async function Pinned() {
+  const [pin, posts] = await Promise.all([Pins.get(), Posts.listNewestFirst()]);
+  // The role check reads cookies, so only the edit control waits on it.
+  const editor = (
+    <Suspense fallback={null}>
+      <PinEditorForPoster pin={pin} posts={posts} />
+    </Suspense>
+  );
+  if (pin === null) return editor;
+  const readMorePostId =
+    pin.postId !== null && posts.some((post) => post.id === pin.postId)
+      ? pin.postId
+      : null;
+  return (
+    <PinnedCard pin={pin} readMorePostId={readMorePostId} editor={editor} />
+  );
+}
+
+async function PinEditorForPoster({
+  pin,
+  posts,
+}: {
+  pin: Pin | null;
+  posts: Post[];
+}) {
+  if ((await currentRole()) !== "poster") return null;
+  return (
+    <PinEditor
+      pin={
+        pin && {
+          title: pin.title,
+          subtitle: pin.subtitle,
+          url: pin.url,
+          postId: pin.postId,
+        }
+      }
+      posts={posts.map((post) => ({
+        id: post.id,
+        title: post.title,
+        createdAt: post.createdAt.toISOString(),
+      }))}
+    />
+  );
 }

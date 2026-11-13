@@ -12,6 +12,20 @@ export const posts = sqliteTable("posts", {
 export type Post = typeof posts.$inferSelect;
 export type NewPost = typeof posts.$inferInsert;
 
+// The card pinned above the timeline. At most one row: id is always 1.
+export const pins = sqliteTable("pins", {
+  id: integer("id").primaryKey(),
+  title: text("title").notNull(),
+  subtitle: text("subtitle").notNull(),
+  url: text("url").notNull(),
+  // The post the card's "Read more" jumps to. Not a foreign key: a deleted
+  // post just hides the link.
+  postId: integer("post_id"),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+export type Pin = typeof pins.$inferSelect;
+
 export const subscriberStatuses = ["active", "opted_out"] as const;
 
 // People who asked for a text when a new update is posted.

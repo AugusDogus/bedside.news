@@ -4,6 +4,8 @@ import { updateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { trackServerEvent } from "@/lib/analytics";
+import type { PinInputError } from "@/lib/pin-input";
+import { Pins } from "@/lib/pins";
 import { Posts, type PostInput, type PostInputError } from "@/lib/posts";
 import { Push } from "@/lib/push";
 import { currentRole } from "@/lib/session";
@@ -82,4 +84,86 @@ export async function createPost(
     );
   }
   return { status: "posted" };
+}
+
+export type PinFormState =
+  | { status: "idle" }
+  | {
+      status: "error";
+      message: string;
+      field: PinInputError["field"];
+      // What was submitted, so the form keeps it; absent when removing.
+      values?: PinFormValues;
+    }
+  | { status: "saved" };
+
+export type PinFormValues = Record<"title" | "subtitle" | "url" | "postId", string>;
+
+async function requirePoster(): Promise<PinFormState | null> {
+  const role = await currentRole();
+  if (role === null) redirect("/enter");
+  return role === "poster"
+    ? null
+    : {
+        status: "error",
+        message:
+          "Only people with the posting password can change the pinned card. Nothing was changed.",
+        field: null,
+      };
+}
+
+export async function savePin(
+  _prev: PinFormState,
+  formData: FormData,
+): Promise<PinFormState> {
+  const denied = await requirePoster();
+  if (denied) return denied;
+
+  const values: PinFormValues = {
+    title: String(formData.get("title") ?? ""),
+    subtitle: String(formData.get("subtitle") ?? ""),
+    url: String(formData.get("url") ?? ""),
+    postId: String(formData.get("postId") ?? ""),
+  };
+  const parsed = Pins.parseForm(formData);
+  if (!parsed.ok) {
+    return {
+      status: "error",
+      message: parsed.error.message,
+      field: parsed.error.field,
+      values,
+    };
+  }
+  try {
+    await Pins.set(parsed.value);
+  } catch (error) {
+    console.error("savePin: writing pin to Turso failed", error);
+    return {
+      status: "error",
+      message:
+        "The pinned card couldn't be saved, so nothing changed. Your text is still here. Try again in a moment.",
+      field: null,
+      values,
+    };
+  }
+  updateTag(Pins.tag);
+  return { status: "saved" };
+}
+
+export async function removePin(): Promise<PinFormState> {
+  const denied = await requirePoster();
+  if (denied) return denied;
+  try {
+    await Pins.clear();
+  } catch (error) {
+    console.error("removePin: deleting pin from Turso failed", error);
+    return {
+      status: "error",
+      message:
+        "The pinned card couldn't be removed, so it's still showing. Try again in a moment.",
+      field: null,
+    };
+  }
+  updateTag(Pins.tag);
+  return { status: "saved" };
 }
