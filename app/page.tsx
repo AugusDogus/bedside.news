@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { NotifyLink } from "@/components/notify-link";
 import { PostComposer } from "@/components/post-composer";
+import { SupportCard } from "@/components/support-card";
 import { Timeline } from "@/components/timeline";
 import { Wordmark } from "@/components/wordmark";
 import { Posts } from "@/lib/posts";
@@ -44,6 +45,7 @@ export default function Home() {
 
       <section className="flex-1 bg-linear-to-b from-background to-surface to-40%">
         <div className="mx-auto w-full max-w-5xl px-6 pb-24">
+          <SupportCard />
           <Updates />
         </div>
       </section>
