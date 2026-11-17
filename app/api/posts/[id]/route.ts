@@ -1,4 +1,5 @@
 import { revalidateTag } from "next/cache";
+import { Photos } from "@/lib/photos";
 import { PostInput } from "@/lib/post-input";
 import { Posts } from "@/lib/posts";
 import {
@@ -57,10 +58,12 @@ export async function PATCH(
   const post = await Posts.update(id, changes.value);
   if (!post) return notFound(rawId);
   revalidateTag(Posts.tag, { expire: 0 });
-  return Response.json({ post: postJson(post) });
+  return Response.json({
+    post: postJson({ ...post, photos: await Photos.listForPost(id) }),
+  });
 }
 
-// DELETE /api/posts/:id
+// DELETE /api/posts/:id (and its photos)
 export async function DELETE(
   request: Request,
   ctx: RouteContext<"/api/posts/[id]">,

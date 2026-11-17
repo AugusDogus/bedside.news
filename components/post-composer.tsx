@@ -13,6 +13,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { PHOTO_LIMITS } from "@/lib/photo-input";
+import { PhotoUpload } from "@/lib/photo-upload";
 import { POST_LIMITS } from "@/lib/post-limits";
 
 const initialState: PostFormState = { status: "idle" };
@@ -22,7 +24,19 @@ export function PostComposer({ canNotify }: { canNotify: boolean }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(
     async (prev: PostFormState, formData: FormData) => {
-      const next = await createPost(prev, formData);
+      const prepared = await PhotoUpload.prepare(formData, "photos");
+      if (!prepared.ok) {
+        return {
+          status: "error",
+          message: prepared.error,
+          field: null,
+          values: {
+            title: String(formData.get("title") ?? ""),
+            body: String(formData.get("body") ?? ""),
+          },
+        } satisfies PostFormState;
+      }
+      const next = await createPost(prev, prepared.value);
       if (next.status === "posted") setOpen(false);
       return next;
     },
@@ -81,6 +95,22 @@ export function PostComposer({ canNotify }: { canNotify: boolean }) {
                 defaultValue={values?.body}
                 aria-invalid={invalidField === "body" || undefined}
                 className="min-h-36"
+              />
+            </div>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="photos">
+                Photos{" "}
+                <span className="font-normal text-muted-foreground">
+                  (optional, up to {PHOTO_LIMITS.perPost})
+                </span>
+              </Label>
+              <Input
+                id="photos"
+                name="photos"
+                type="file"
+                accept="image/*"
+                multiple
+                className="h-10 py-2"
               />
             </div>
             {canNotify && (

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { trackServerEvent } from "@/lib/analytics";
 import type { PinInputError } from "@/lib/pin-input";
+import { Photos } from "@/lib/photos";
 import { Pins } from "@/lib/pins";
 import { Posts, type PostInput, type PostInputError } from "@/lib/posts";
 import { Push } from "@/lib/push";
@@ -57,8 +58,18 @@ export async function createPost(
     };
   }
 
+  const photos = await Photos.parseForm(formData, "photos", "alt");
+  if (!photos.ok) {
+    return {
+      status: "error",
+      message: `${photos.error.message} Pick the photos again before posting.`,
+      field: null,
+      values,
+    };
+  }
+
   try {
-    await Posts.create(parsed.value);
+    await Posts.create(parsed.value, photos.value);
   } catch (error) {
     console.error("createPost: inserting post into Turso failed", error);
     return {

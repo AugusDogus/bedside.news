@@ -1,6 +1,7 @@
 import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
-import type { Post } from "@/db/schema";
+import type { PhotoMeta } from "@/lib/photo-input";
+import type { PostWithPhotos } from "@/lib/posts";
 
 // Helpers for the /api/posts endpoints: API-key auth and JSON responses.
 // The key (POSTS_API_TOKEN) is separate from the posting password, which is
@@ -75,13 +76,48 @@ export async function readJson(
   }
 }
 
-export function postJson(post: Post) {
+export function photoJson(photo: PhotoMeta) {
+  return {
+    id: photo.id,
+    url: `/photos/${photo.id}`,
+    width: photo.width,
+    height: photo.height,
+    alt: photo.alt,
+  };
+}
+
+export function postJson(post: PostWithPhotos) {
   return {
     id: post.id,
     title: post.title,
     body: post.body,
     createdAt: post.createdAt.toISOString(),
+    photos: post.photos.map(photoJson),
   };
+}
+
+// Reads a multipart request's form data, or the error response to send.
+export async function readForm(
+  request: Request,
+): Promise<{ ok: true; form: FormData } | { ok: false; response: Response }> {
+  try {
+    return { ok: true, form: await request.formData() };
+  } catch {
+    return {
+      ok: false,
+      response: apiError(
+        400,
+        "invalid_form",
+        "The request body isn't valid multipart/form-data. Send photos with curl -F, for example -F photo=@picture.jpg.",
+      ),
+    };
+  }
+}
+
+export function isMultipart(request: Request): boolean {
+  return (request.headers.get("content-type") ?? "").startsWith(
+    "multipart/form-data",
+  );
 }
 
 // Parses the [id] route segment.

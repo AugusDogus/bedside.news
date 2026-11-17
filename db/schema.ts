@@ -1,4 +1,10 @@
-import { integer, sqliteTable, text } from "drizzle-orm/sqlite-core";
+import {
+  blob,
+  index,
+  integer,
+  sqliteTable,
+  text,
+} from "drizzle-orm/sqlite-core";
 
 export const posts = sqliteTable("posts", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -11,6 +17,28 @@ export const posts = sqliteTable("posts", {
 
 export type Post = typeof posts.$inferSelect;
 export type NewPost = typeof posts.$inferInsert;
+
+// Photos shown under a post. Kept in the database, re-encoded with metadata
+// (GPS, camera) stripped, so they sit behind the site password like the posts.
+export const photos = sqliteTable(
+  "photos",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    postId: integer("post_id")
+      .notNull()
+      .references(() => posts.id, { onDelete: "cascade" }),
+    contentType: text("content_type").notNull(),
+    width: integer("width").notNull(),
+    height: integer("height").notNull(),
+    // Describes the photo for screen readers; empty falls back to the post title.
+    alt: text("alt").notNull(),
+    data: blob("data", { mode: "buffer" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [index("photos_post_id_idx").on(table.postId)],
+);
+
+export type PhotoRow = typeof photos.$inferSelect;
 
 // The card pinned above the timeline. At most one row: id is always 1.
 export const pins = sqliteTable("pins", {

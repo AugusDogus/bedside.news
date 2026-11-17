@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import type { Post } from "@/db/schema";
+import type { PhotoMeta } from "@/lib/photo-input";
 import { PostBody } from "@/lib/post-body";
+import type { PostWithPhotos } from "@/lib/posts";
 
 type Order = "newest" | "oldest";
 
@@ -50,7 +51,40 @@ function PostBodyText({ body }: { body: string }) {
   );
 }
 
-export function Timeline({ posts }: { posts: Post[] }) {
+// Each photo opens full size in a new tab. Plain <img> rather than next/image:
+// the optimizer fetches images without the visitor's cookie, and /photos is
+// behind the site password. Photos are already resized when uploaded.
+function PostPhotos({ photos, title }: { photos: PhotoMeta[]; title: string }) {
+  const single = photos.length === 1;
+  return (
+    <div className={single ? "mt-5" : "mt-5 grid grid-cols-2 gap-2"}>
+      {photos.map((photo) => (
+        <a
+          key={photo.id}
+          href={`/photos/${photo.id}`}
+          target="_blank"
+          rel="noopener"
+          className="block overflow-hidden rounded-2xl bg-surface outline-offset-4 focus-visible:outline-2 focus-visible:outline-sage-deep"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element -- see PostPhotos */}
+          <img
+            src={`/photos/${photo.id}`}
+            alt={photo.alt || `Photo from the update "${title}"`}
+            width={photo.width}
+            height={photo.height}
+            loading="lazy"
+            decoding="async"
+            className={
+              single ? "h-auto w-full" : "aspect-square w-full object-cover"
+            }
+          />
+        </a>
+      ))}
+    </div>
+  );
+}
+
+export function Timeline({ posts }: { posts: PostWithPhotos[] }) {
   const [order, setOrder] = useState<Order>("newest");
   const ordered = order === "newest" ? posts : [...posts].reverse();
 
@@ -108,6 +142,9 @@ export function Timeline({ posts }: { posts: Post[] }) {
                   <p className="mt-4 font-serif text-[1.0625rem] leading-[1.7] whitespace-pre-wrap text-ink-soft">
                     <PostBodyText body={post.body} />
                   </p>
+                )}
+                {post.photos.length > 0 && (
+                  <PostPhotos photos={post.photos} title={post.title} />
                 )}
               </article>
             </li>

@@ -2,7 +2,8 @@ import "server-only";
 import { desc, eq } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
-import { posts, type Post } from "@/db/schema";
+import { photos, posts, type Post } from "@/db/schema";
+import { Photos, type NewPhoto, type PhotoMeta } from "@/lib/photos";
 import {
   PostInput,
   type CreatePostInput,
@@ -10,6 +11,7 @@ import {
 } from "@/lib/post-input";
 
 export type { Post };
+export type PostWithPhotos = Post & { photos: PhotoMeta[] };
 export type { PostInput, PostInputError } from "@/lib/post-input";
 
 // Cache tag for the post list. Expire it after any write so readers see the change.
@@ -17,30 +19,47 @@ const TAG = "posts";
 
 // Cached so the list is prerendered into the page shell and served without a
 // database round trip. Kept until a write expires the tag.
-async function listNewestFirst(): Promise<Post[]> {
+// Photo changes expire the same tag, since photos are listed with their posts.
+async function listNewestFirst(): Promise<PostWithPhotos[]> {
   "use cache";
   cacheLife("max");
   cacheTag(TAG);
-  return db.select().from(posts).orderBy(desc(posts.createdAt), desc(posts.id));
+  const rows = await db
+    .select()
+    .from(posts)
+    .orderBy(desc(posts.createdAt), desc(posts.id));
+  const byPost = await Photos.listForPosts(rows.map((post) => post.id));
+  return rows.map((post) => ({ ...post, photos: byPost.get(post.id) ?? [] }));
 }
 
-async function get(id: number): Promise<Post | undefined> {
+async function get(id: number): Promise<PostWithPhotos | undefined> {
   const rows = await db.select().from(posts).where(eq(posts.id, id));
-  return rows[0];
+  return rows[0] && { ...rows[0], photos: await Photos.listForPost(id) };
 }
 
+// Saves the post and its photos together, so a failed photo leaves no half-made post.
 async function create(
   input: Pick<CreatePostInput, "title" | "body"> & { createdAt?: Date | null },
-): Promise<Post> {
-  const [row] = await db
-    .insert(posts)
-    .values({
-      title: input.title,
-      body: input.body,
-      ...(input.createdAt ? { createdAt: input.createdAt } : {}),
-    })
-    .returning();
-  return row;
+  newPhotos: NewPhoto[] = [],
+): Promise<PostWithPhotos> {
+  return db.transaction(async (tx) => {
+    const [row] = await tx
+      .insert(posts)
+      .values({
+        title: input.title,
+        body: input.body,
+        ...(input.createdAt ? { createdAt: input.createdAt } : {}),
+      })
+      .returning();
+    const saved =
+      newPhotos.length === 0
+        ? []
+        : await tx
+            .insert(photos)
+            .values(Photos.rows(row.id, newPhotos))
+            .returning(Photos.metaColumns);
+    return { ...row, photos: saved };
+  });
 }
 
 async function update(
@@ -55,12 +74,16 @@ async function update(
   return row;
 }
 
+// Deletes the post's photos explicitly too, in case foreign keys aren't enforced.
 async function remove(id: number): Promise<boolean> {
-  const deleted = await db
-    .delete(posts)
-    .where(eq(posts.id, id))
-    .returning({ id: posts.id });
-  return deleted.length > 0;
+  return db.transaction(async (tx) => {
+    await tx.delete(photos).where(eq(photos.postId, id));
+    const deleted = await tx
+      .delete(posts)
+      .where(eq(posts.id, id))
+      .returning({ id: posts.id });
+    return deleted.length > 0;
+  });
 }
 
 export const Posts = {
