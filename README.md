@@ -32,13 +32,19 @@ curl -H "$H" https://bedside.news/api/posts                       # list, newest
 curl -H "$H" -d '{"title":"…","body":"…"}' https://bedside.news/api/posts
 curl -H "$H" -d '{"title":"…","createdAt":"2026-10-24T14:23:00-05:00","notify":true}' https://bedside.news/api/posts
 curl -H "$H" -X PATCH -d '{"body":"…"}' https://bedside.news/api/posts/42
-curl -H "$H" -X DELETE https://bedside.news/api/posts/42
+curl -H "$H" -X DELETE https://bedside.news/api/posts/42           # and its photos
+
+# Photos: multipart, with the post's JSON in a "post" field and one optional "alt" per photo, in order
+curl -H "$H" -F 'post={"title":"…","notify":true}' -F photo=@a.jpg -F 'alt=What it shows' https://bedside.news/api/posts
+curl -H "$H" -F photo=@b.jpg https://bedside.news/api/posts/42/photos   # add to an existing post
+curl -H "$H" -X DELETE https://bedside.news/api/posts/42/photos/7
 ```
 
 - `createdAt` is optional (defaults to now) and must include a timezone. `notify` (create only) defaults to `false`.
 - Unknown fields are rejected. Errors are `{ "error": { "code", "message", "field" } }`.
 - Changes show on the site immediately; editing never re-sends notifications.
 - Bodies are plain text, but `[text](https://…)` renders as a link (http and https only).
+- Photos must be JPEG, PNG or WebP (convert HEIC first), up to 6 per post and 4 MB per request. They're resized, saved as WebP with metadata such as GPS location stripped, stored in the `photos` table, and served at `/photos/:id` behind the site password.
 
 ## Text notifications
 
