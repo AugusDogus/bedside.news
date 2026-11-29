@@ -11,33 +11,75 @@ import type { SignInMethods } from "@/lib/auth";
 import { authClient } from "@/lib/auth-client";
 import { ReturnPath } from "@/lib/return-path";
 
+// "link" emails a one-time sign-in link instead of asking for the password.
+type Mode = "password" | "link";
+
+type Status =
+  | { kind: "idle" }
+  | { kind: "pending" }
+  | { kind: "error"; message: string }
+  | { kind: "link-sent"; email: string };
+
 export function LoginForm({ methods }: { methods: SignInMethods }) {
   const router = useRouter();
   const next = ReturnPath.parse(useSearchParams().get("next"));
-  const [error, setError] = useState<string | null>(null);
-  const [pending, setPending] = useState(false);
+  const [mode, setMode] = useState<Mode>("password");
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
 
-  async function onSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const form = new FormData(event.currentTarget);
-    setPending(true);
-    setError(null);
-    const { error } = await authClient.signIn.email({
-      email: String(form.get("email") ?? ""),
-      password: String(form.get("password") ?? ""),
-    });
+  async function signInWithPassword(email: string, password: string) {
+    const { error } = await authClient.signIn.email({ email, password });
     if (error) {
-      setPending(false);
-      setError(
-        error.status === 401
-          ? "That email and password don't match an account. Check them and try again."
-          : (error.message ?? "Signing in didn't work. Try again in a moment."),
-      );
+      setStatus({
+        kind: "error",
+        message:
+          error.status === 401
+            ? "That email and password don't match an account. Check them and try again."
+            : (error.message ??
+              "Signing in didn't work. Try again in a moment."),
+      });
       return;
     }
     router.replace(next);
     router.refresh();
   }
+
+  async function sendLink(email: string) {
+    const { error } = await authClient.signIn.magicLink({
+      email,
+      callbackURL: next,
+      errorCallbackURL: "/login",
+    });
+    setStatus(
+      error
+        ? {
+            kind: "error",
+            message:
+              "The sign-in link couldn't be sent. Nothing changed. Try again in a moment, or use your password.",
+          }
+        : { kind: "link-sent", email },
+    );
+  }
+
+  async function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const email = String(form.get("email") ?? "").trim();
+    setStatus({ kind: "pending" });
+    if (mode === "link") await sendLink(email);
+    else await signInWithPassword(email, String(form.get("password") ?? ""));
+  }
+
+  if (status.kind === "link-sent") {
+    return (
+      <p role="status" className="text-lg text-ink-soft">
+        Check your email. We sent a sign-in link to {status.email}. It works
+        once and expires in 15 minutes.
+      </p>
+    );
+  }
+
+  const pending = status.kind === "pending";
+  const error = status.kind === "error" ? status.message : null;
 
   return (
     <>
@@ -54,26 +96,42 @@ export function LoginForm({ methods }: { methods: SignInMethods }) {
             className="h-10 bg-background"
           />
         </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="password">Password</Label>
-          <Input
-            id="password"
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-            aria-invalid={error !== null || undefined}
-            className="h-10 bg-background"
-          />
-        </div>
+        {mode === "password" && (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="password">Password</Label>
+            <Input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+              aria-invalid={error !== null || undefined}
+              className="h-10 bg-background"
+            />
+          </div>
+        )}
         {error && (
           <p role="alert" className="text-sm text-destructive">
             {error}
           </p>
         )}
         <Button type="submit" size="lg" className="h-10" disabled={pending}>
-          {pending ? "Signing in…" : "Sign in"}
+          {submitLabel(mode, pending)}
         </Button>
+        {methods.emailLink && (
+          <button
+            type="button"
+            onClick={() => {
+              setMode(mode === "password" ? "link" : "password");
+              setStatus({ kind: "idle" });
+            }}
+            className="self-start text-sm text-muted-foreground underline underline-offset-2 hover:text-foreground"
+          >
+            {mode === "password"
+              ? "Email me a sign-in link instead"
+              : "Use my password instead"}
+          </button>
+        )}
         <p className="text-sm text-muted-foreground">
           New here?{" "}
           <Link
@@ -86,4 +144,9 @@ export function LoginForm({ methods }: { methods: SignInMethods }) {
       </form>
     </>
   );
+}
+
+function submitLabel(mode: Mode, pending: boolean): string {
+  if (mode === "link") return pending ? "Sending…" : "Email me a sign-in link";
+  return pending ? "Signing in…" : "Sign in";
 }

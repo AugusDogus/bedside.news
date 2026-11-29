@@ -2,8 +2,10 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { magicLink } from "better-auth/plugins";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
+import { Email } from "@/lib/email";
 
 // Accounts for the people who run and post to pages. People who only read a
 // page never sign up; they use that page's shared password (lib/access.ts).
@@ -17,7 +19,11 @@ const google =
       }
     : null;
 
-export const signInMethods = { google: google !== null } as const;
+export const signInMethods = {
+  google: google !== null,
+  // Sign-in links need email, which is optional (lib/email.ts).
+  emailLink: Email.isEnabled(),
+} as const;
 export type SignInMethods = typeof signInMethods;
 
 // Reads BETTER_AUTH_SECRET and BETTER_AUTH_URL from the environment.
@@ -28,7 +34,22 @@ export const auth = betterAuth({
   socialProviders: google ? { google } : {},
   rateLimit: { enabled: true, storage: "database" },
   // Must stay last: lets server actions that call auth.api set cookies.
-  plugins: [nextCookies()],
+  plugins: [
+    magicLink({
+      expiresIn: 15 * 60,
+      async sendMagicLink({ email, url }) {
+        const sent = await Email.send({
+          to: email,
+          subject: "Your Bedside News sign-in link",
+          text: `Use this link to sign in to Bedside News:\n\n${url}\n\nIt works once and expires in 15 minutes. If you didn't ask for it, you can ignore this email.`,
+        });
+        // Better Auth reports a thrown error to the person as a failed request.
+        if (!sent.ok)
+          throw new Error(`Sign-in link email failed: ${sent.detail}`);
+      },
+    }),
+    nextCookies(),
+  ],
 });
 
 export type Session = typeof auth.$Infer.Session;
