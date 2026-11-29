@@ -2,11 +2,14 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Account } from "@/lib/account";
+import { ApiKeys } from "@/lib/api-keys";
 import { Members } from "@/lib/members";
 import { PageRoute } from "@/lib/page-route";
 import type { Page } from "@/lib/pages";
+import { PostTime } from "@/lib/post-time";
 import { SiteUrl } from "@/lib/site-url";
 import { Viewer } from "@/lib/viewer";
+import { ApiKeysSection } from "./api-keys-section";
 import { MembersSection } from "./members-section";
 import { SettingsForm } from "./settings-form";
 
@@ -55,6 +58,10 @@ async function Settings({ rawSlug }: { rawSlug: string }) {
               </h2>
               <PeopleWhoPost page={page} accountId={viewer.accountId} />
             </section>
+            <section className="mt-16">
+              <h2 className="mb-6 font-serif text-2xl font-medium">API keys</h2>
+              <PageApiKeys page={page} />
+            </section>
           </>
         ) : (
           <p className="text-lg text-ink-soft">
@@ -93,6 +100,26 @@ async function PeopleWhoPost({
         email: invitation.email,
         role: invitation.role,
         link: SiteUrl.absolute(`/invite/${invitation.id}`),
+      }))}
+    />
+  );
+}
+
+async function PageApiKeys({ page }: { page: Page }) {
+  const keys = await ApiKeys.list(page.id);
+  const day = PostTime.inZone(page.timeZone).short;
+  return (
+    <ApiKeysSection
+      slug={page.slug}
+      apiBase={SiteUrl.absolute(`/api/pages/${page.slug}`)}
+      keys={keys.map((key) => ({
+        id: key.id,
+        label: key.label,
+        start: key.start,
+        detail: [
+          `Created ${day(key.createdAt)}`,
+          key.lastUsedAt ? `Last used ${day(key.lastUsedAt)}` : "Never used",
+        ].join(" · "),
       }))}
     />
   );

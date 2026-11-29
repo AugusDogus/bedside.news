@@ -136,3 +136,26 @@ export const pushSubscriptions = sqliteTable(
 );
 
 export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;
+
+// Keys scripts use for a page's API (/api/pages/[slug]/...). Only a hash is
+// kept; the key itself is shown once, when it's created.
+export const apiKeys = sqliteTable(
+  "api_keys",
+  {
+    id: text("id").primaryKey(),
+    pageId: text("page_id")
+      .notNull()
+      .references(() => pages.id, { onDelete: "cascade" }),
+    // What it's for, e.g. "Mom's shortcut".
+    label: text("label").notNull(),
+    // SHA-256 of the key, hex.
+    keyHash: text("key_hash").notNull().unique(),
+    // The key's first characters, so people can tell keys apart.
+    start: text("start").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    lastUsedAt: integer("last_used_at", { mode: "timestamp_ms" }),
+  },
+  (table) => [index("api_keys_page_id_idx").on(table.pageId)],
+);
+
+export type ApiKeyRow = typeof apiKeys.$inferSelect;

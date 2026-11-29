@@ -1,13 +1,12 @@
 import "server-only";
-import { createHash, timingSafeEqual } from "node:crypto";
+import { ApiKeys } from "@/lib/api-keys";
 import { Pages, type Page } from "@/lib/pages";
 import type { PhotoMeta } from "@/lib/photo-input";
 import type { PostWithPhotos } from "@/lib/posts";
 import { Slug } from "@/lib/slug";
 
-// Helpers for the /api/posts endpoints: API-key auth and JSON responses.
-// The key (POSTS_API_TOKEN) is separate from the posting password, which is
-// short and typed by people; this one is long and random, for scripts.
+// Helpers for the /api/pages/[slug] endpoints: API-key auth and JSON
+// responses. Each page has its own keys, made in its settings (lib/api-keys.ts).
 
 export function apiError(
   status: number,
@@ -18,58 +17,50 @@ export function apiError(
   return Response.json({ error: { code, message, field } }, { status });
 }
 
-function digest(value: string): Buffer {
-  return createHash("sha256").update(value).digest();
-}
-
-// Returns null when authorized, or the error response to send.
-export function checkApiToken(request: Request): Response | null {
-  const expected = process.env.POSTS_API_TOKEN;
-  if (!expected) {
-    return apiError(
-      503,
-      "not_configured",
-      "The posts API is turned off because POSTS_API_TOKEN isn't set. Add it in the Vercel project's environment variables and redeploy.",
-    );
-  }
-  const header = request.headers.get("authorization") ?? "";
-  const match = /^Bearer\s+(.+)$/i.exec(header);
-  // Compare digests so the check takes the same time whatever the input length.
-  if (!match || !timingSafeEqual(digest(match[1].trim()), digest(expected))) {
-    return Response.json(
-      {
-        error: {
-          code: "unauthorized",
-          message:
-            'Missing or wrong API key. Send "Authorization: Bearer <POSTS_API_TOKEN>".',
-          field: null,
-        },
-      },
-      { status: 401, headers: { "WWW-Authenticate": "Bearer" } },
-    );
-  }
-  return null;
+function unauthorized(message: string): Response {
+  return Response.json(
+    { error: { code: "unauthorized", message, field: null } },
+    { status: 401, headers: { "WWW-Authenticate": "Bearer" } },
+  );
 }
 
 export type Authorized =
   { ok: true; page: Page } | { ok: false; response: Response };
 
-// Checks the API key, then finds the page named in the URL.
+// Checks the API key, then that it belongs to the page named in the URL.
 export async function authorize(
   request: Request,
   rawSlug: string,
 ): Promise<Authorized> {
-  const denied = checkApiToken(request);
-  if (denied) return { ok: false, response: denied };
+  const header = request.headers.get("authorization") ?? "";
+  const key = /^Bearer\s+(.+)$/i.exec(header)?.[1]?.trim();
+  if (!key) {
+    return {
+      ok: false,
+      response: unauthorized(
+        "Send the page's API key as \"Authorization: Bearer <key>\". Make one in the page's settings.",
+      ),
+    };
+  }
+  const keyPageId = await ApiKeys.pageFor(key);
+  if (keyPageId === null) {
+    return {
+      ok: false,
+      response: unauthorized(
+        "That API key isn't valid. It may have been revoked. Make a new one in the page's settings.",
+      ),
+    };
+  }
   const slug = Slug.parse(rawSlug);
   const page = slug === null ? null : await Pages.bySlug(slug);
-  if (page === null) {
+  // A key for another page gets the same answer as a missing page.
+  if (page === null || page.id !== keyPageId) {
     return {
       ok: false,
       response: apiError(
         404,
         "page_not_found",
-        `There's no page at /${rawSlug}. Check the page address in the URL.`,
+        `There's no page at /${rawSlug} for this API key. Check the page address in the URL, and that the key was made in that page's settings.`,
       ),
     };
   }
