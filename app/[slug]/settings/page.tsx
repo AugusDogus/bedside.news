@@ -10,6 +10,7 @@ import { PostTime } from "@/lib/post-time";
 import { SiteUrl } from "@/lib/site-url";
 import { Viewer } from "@/lib/viewer";
 import { ApiKeysSection } from "./api-keys-section";
+import { DeletePageForm } from "./delete-page-form";
 import { MembersSection } from "./members-section";
 import { SettingsForm } from "./settings-form";
 
@@ -62,6 +63,14 @@ async function Settings({ rawSlug }: { rawSlug: string }) {
               <h2 className="mb-6 font-serif text-2xl font-medium">API keys</h2>
               <PageApiKeys page={page} />
             </section>
+            {viewer.role === "owner" && (
+              <section className="mt-16">
+                <h2 className="mb-6 font-serif text-2xl font-medium">
+                  Delete this page
+                </h2>
+                <DeletePageForm slug={page.slug} />
+              </section>
+            )}
           </>
         ) : (
           <p className="text-lg text-ink-soft">

@@ -1,8 +1,18 @@
 import "server-only";
-import { and, eq, like } from "drizzle-orm";
+import { and, eq, inArray, like } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
-import { member, organization, pages } from "@/db/schema";
+import {
+  apiKeys,
+  member,
+  organization,
+  pages,
+  photos,
+  pins,
+  posts,
+  pushSubscriptions,
+  subscribers,
+} from "@/db/schema";
 import { auth } from "@/lib/auth";
 import type { PageSettingsInput } from "@/lib/page-input";
 import { PageRole } from "@/lib/page-role";
@@ -141,6 +151,28 @@ async function updateSettings(
   });
 }
 
+// Deletes everything that belongs to a page: posts, photos, the pin,
+// subscribers, push subscriptions and API keys, then its settings. Explicit
+// rather than relying on cascades, in case foreign keys aren't enforced. The
+// organization itself is deleted through Better Auth afterwards.
+async function removeContent(pageId: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    const postIds = tx
+      .select({ id: posts.id })
+      .from(posts)
+      .where(eq(posts.pageId, pageId));
+    await tx.delete(photos).where(inArray(photos.postId, postIds));
+    await tx.delete(posts).where(eq(posts.pageId, pageId));
+    await tx.delete(pins).where(eq(pins.pageId, pageId));
+    await tx.delete(subscribers).where(eq(subscribers.pageId, pageId));
+    await tx
+      .delete(pushSubscriptions)
+      .where(eq(pushSubscriptions.pageId, pageId));
+    await tx.delete(apiKeys).where(eq(apiKeys.pageId, pageId));
+    await tx.delete(pages).where(eq(pages.id, pageId));
+  });
+}
+
 export type CreatePageResult =
   { ok: true; page: Page } | { ok: false; detail: string };
 
@@ -201,4 +233,5 @@ export const Pages = {
   listForUser,
   create,
   updateSettings,
+  removeContent,
 } as const;
