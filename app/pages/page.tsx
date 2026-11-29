@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { Brand } from "@/components/brand";
 import { SignOutButton } from "@/components/sign-out-button";
 import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import { Account } from "@/lib/account";
 import { Pages, type PageRole } from "@/lib/pages";
 
@@ -29,10 +30,10 @@ export default function PagesPage() {
           </h1>
           <Link
             href="/new"
-            className={buttonVariants({
-              size: "lg",
-              className: "h-10 rounded-full px-5",
-            })}
+            className={cn(
+              buttonVariants({ size: "lg" }),
+              "h-10 rounded-full px-5",
+            )}
           >
             Start a page
           </Link>
