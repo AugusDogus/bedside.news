@@ -3,6 +3,7 @@
 import { track } from "@vercel/analytics";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import {
+  isPushSubscribed,
   removePushSubscription,
   savePushSubscription,
   sendTestPush,
@@ -72,11 +73,13 @@ export function usePushSubscription(
       const registration = await navigator.serviceWorker.register("/sw.js");
       registrationRef.current = registration;
       const existing = await registration.pushManager.getSubscription();
+      // The browser has one subscription for every page it follows, so ask
+      // whether this page is one of them.
+      const forThisPage =
+        existing !== null && (await isPushSubscribed(slug, existing.endpoint));
       if (cancelled) return;
-      if (existing) {
+      if (existing && forThisPage) {
         setState({ kind: "on", subscription: existing });
-        // Re-save in case the server lost it; harmless if it's already there.
-        void savePushSubscription(slug, existing.toJSON());
       } else {
         setState({
           kind: Notification.permission === "denied" ? "denied" : "off",
@@ -168,8 +171,12 @@ export function usePushSubscription(
     setBusy(true);
     setNotice(null);
     try {
-      await removePushSubscription(slug, subscription.endpoint);
-      await subscription.unsubscribe();
+      const { usedByOtherPages } = await removePushSubscription(
+        slug,
+        subscription.endpoint,
+      );
+      // Other pages share this browser's subscription; keep it for them.
+      if (!usedByOtherPages) await subscription.unsubscribe();
       setState({ kind: "off" });
       track("Notifications off", { where });
       setNotice({ tone: "ok", text: "Notifications are off for this device." });

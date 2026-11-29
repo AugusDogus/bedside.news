@@ -9,7 +9,7 @@ self.addEventListener("activate", (event) =>
 // Payload shape comes from lib/push.ts: { title, body, url }.
 self.addEventListener("push", (event) => {
   let data = {
-    title: "John's Health Updates",
+    title: "Bedside News",
     body: "There's a new update.",
     url: "/",
   };
@@ -24,8 +24,9 @@ self.addEventListener("push", (event) => {
       icon: "/icons/icon-192.png",
       badge: "/icons/badge-96.png",
       data: { url: data.url },
-      // Replace an older unread update notification rather than stacking them.
-      tag: "new-update",
+      // Replace an older unread notification from the same page rather than
+      // stacking them.
+      tag: `new-update:${data.url}`,
       renotify: true,
     }),
   );

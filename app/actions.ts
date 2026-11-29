@@ -104,7 +104,7 @@ export async function createPost(
     // Runs after the response so the poster isn't kept waiting on push services or Telnyx.
     after(() =>
       Promise.all([
-        Push.isEnabled() ? Push.notifyNewUpdate(title) : null,
+        Push.isEnabled() ? Push.notifyNewUpdate(page, title) : null,
         Sms.isEnabled() ? Subscribers.notifyNewUpdate(title) : null,
       ]),
     );

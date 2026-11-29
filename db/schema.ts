@@ -2,6 +2,7 @@ import {
   blob,
   index,
   integer,
+  primaryKey,
   sqliteTable,
   text,
 } from "drizzle-orm/sqlite-core";
@@ -100,14 +101,26 @@ export const subscribers = sqliteTable("subscribers", {
 
 export type Subscriber = typeof subscribers.$inferSelect;
 
-// Browsers/devices that turned on push notifications. One row per device.
-export const pushSubscriptions = sqliteTable("push_subscriptions", {
-  // The push service URL for this device; unique per subscription.
-  endpoint: text("endpoint").primaryKey(),
-  // Encryption keys from the browser's PushSubscription (base64url).
-  p256dh: text("p256dh").notNull(),
-  auth: text("auth").notNull(),
-  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
-});
+// Devices that turned on push notifications for a page. One browser has one
+// push endpoint, shared by every page it follows, so rows are per endpoint
+// and page.
+export const pushSubscriptions = sqliteTable(
+  "push_subscriptions",
+  {
+    // The push service URL for this device.
+    endpoint: text("endpoint").notNull(),
+    pageId: text("page_id")
+      .notNull()
+      .references(() => pages.id, { onDelete: "cascade" }),
+    // Encryption keys from the browser's PushSubscription (base64url).
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.endpoint, table.pageId] }),
+    index("push_subscriptions_page_id_idx").on(table.pageId),
+  ],
+);
 
 export type PushSubscriptionRow = typeof pushSubscriptions.$inferSelect;

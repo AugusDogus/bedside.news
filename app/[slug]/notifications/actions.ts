@@ -1,7 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { Pages } from "@/lib/pages";
+import { Pages, type Page } from "@/lib/pages";
 import { Push } from "@/lib/push";
 import { PushSubscriptionInput } from "@/lib/push-subscription";
 import { Viewer } from "@/lib/viewer";
@@ -9,17 +9,18 @@ import { Viewer } from "@/lib/viewer";
 export type PushActionResult = { ok: true } | { ok: false; message: string };
 
 // Only people who can read the page may subscribe to it.
-async function requireReader(slug: string): Promise<void> {
+async function requireReader(slug: string): Promise<Page> {
   const page = await Pages.find(slug);
   if (page === null) redirect("/");
   if (!Viewer.canRead(await Viewer.of(page))) redirect(`/${page.slug}/enter`);
+  return page;
 }
 
 export async function savePushSubscription(
   slug: string,
   subscription: unknown,
 ): Promise<PushActionResult> {
-  await requireReader(slug);
+  const page = await requireReader(slug);
   const parsed = PushSubscriptionInput.parse(subscription);
   if (parsed === null) {
     console.error(
@@ -32,7 +33,7 @@ export async function savePushSubscription(
     };
   }
   try {
-    await Push.save(parsed);
+    await Push.save(page.id, parsed);
   } catch (error) {
     console.error("savePushSubscription: saving to Turso failed", error);
     return {
@@ -44,19 +45,29 @@ export async function savePushSubscription(
   return { ok: true };
 }
 
+// Whether this device gets notifications for the page. The browser only knows
+// it has a push subscription, which other pages may be using.
+export async function isPushSubscribed(
+  slug: string,
+  endpoint: string,
+): Promise<boolean> {
+  const page = await requireReader(slug);
+  return Push.isSaved(page.id, endpoint);
+}
+
 export async function removePushSubscription(
   slug: string,
   endpoint: string,
-): Promise<void> {
-  await requireReader(slug);
-  await Push.remove(endpoint);
+): Promise<{ usedByOtherPages: boolean }> {
+  const page = await requireReader(slug);
+  return Push.remove(page.id, endpoint);
 }
 
 export async function sendTestPush(
   slug: string,
   subscription: unknown,
 ): Promise<PushActionResult> {
-  await requireReader(slug);
+  const page = await requireReader(slug);
   const parsed = PushSubscriptionInput.parse(subscription);
   if (parsed === null) {
     return {
@@ -64,7 +75,7 @@ export async function sendTestPush(
       message: "This device isn't subscribed. Turn notifications on first.",
     };
   }
-  const result = await Push.sendTest(parsed);
+  const result = await Push.sendTest(page, parsed);
   if (result.ok) return { ok: true };
   console.error("sendTestPush: send failed", result.detail);
   return {

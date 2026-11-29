@@ -122,7 +122,7 @@ export async function POST(
     const title = post.title;
     after(() =>
       Promise.all([
-        Push.isEnabled() ? Push.notifyNewUpdate(title) : null,
+        Push.isEnabled() ? Push.notifyNewUpdate(page, title) : null,
         Sms.isEnabled() ? Subscribers.notifyNewUpdate(title) : null,
       ]),
     );

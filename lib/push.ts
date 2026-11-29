@@ -1,5 +1,5 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import webpush, { WebPushError } from "web-push";
 import { db } from "@/db";
 import { pushSubscriptions } from "@/db/schema";
@@ -8,7 +8,8 @@ import type { PushSubscriptionInput } from "@/lib/push-subscription";
 // Shape of every push payload. public/sw.js reads these fields.
 type PushPayload = { title: string; body: string; url: string };
 
-const TITLE = "John's Health Updates";
+// The page a notification is about.
+type PushPage = { id: string; slug: string; title: string };
 
 // Push is optional: until both VAPID keys are set, the notifications UI stays hidden.
 function readConfig():
@@ -23,15 +24,51 @@ function readConfig():
 
 const config = readConfig();
 
-async function save(subscription: PushSubscriptionInput): Promise<void> {
+async function save(
+  pageId: string,
+  subscription: PushSubscriptionInput,
+): Promise<void> {
   const { endpoint, keys } = subscription;
   await db
     .insert(pushSubscriptions)
-    .values({ endpoint, ...keys, createdAt: new Date() })
-    .onConflictDoUpdate({ target: pushSubscriptions.endpoint, set: keys });
+    .values({ endpoint, pageId, ...keys, createdAt: new Date() })
+    .onConflictDoUpdate({
+      target: [pushSubscriptions.endpoint, pushSubscriptions.pageId],
+      set: keys,
+    });
 }
 
-async function remove(endpoint: string): Promise<void> {
+const onPage = (pageId: string, endpoint: string) =>
+  and(
+    eq(pushSubscriptions.pageId, pageId),
+    eq(pushSubscriptions.endpoint, endpoint),
+  );
+
+async function isSaved(pageId: string, endpoint: string): Promise<boolean> {
+  const rows = await db
+    .select({ endpoint: pushSubscriptions.endpoint })
+    .from(pushSubscriptions)
+    .where(onPage(pageId, endpoint));
+  return rows.length > 0;
+}
+
+// Stops this page's notifications on the device. Returns whether other pages
+// still notify it, in which case the browser should stay subscribed.
+async function remove(
+  pageId: string,
+  endpoint: string,
+): Promise<{ usedByOtherPages: boolean }> {
+  await db.delete(pushSubscriptions).where(onPage(pageId, endpoint));
+  const others = await db
+    .select({ pageId: pushSubscriptions.pageId })
+    .from(pushSubscriptions)
+    .where(eq(pushSubscriptions.endpoint, endpoint))
+    .limit(1);
+  return { usedByOtherPages: others.length > 0 };
+}
+
+// The push service says the device is gone, so no page can reach it.
+async function removeEverywhere(endpoint: string): Promise<void> {
   await db
     .delete(pushSubscriptions)
     .where(eq(pushSubscriptions.endpoint, endpoint));
@@ -71,16 +108,22 @@ async function sendAndPrune(
   payload: PushPayload,
 ): Promise<SendResult> {
   const result = await sendTo(subscription, payload);
-  if (!result.ok && result.gone) await remove(subscription.endpoint);
+  if (!result.ok && result.gone) await removeEverywhere(subscription.endpoint);
   return result;
 }
 
-async function notifyNewUpdate(postTitle: string): Promise<void> {
-  const rows = await db.select().from(pushSubscriptions);
+async function notifyNewUpdate(
+  page: PushPage,
+  postTitle: string,
+): Promise<void> {
+  const rows = await db
+    .select()
+    .from(pushSubscriptions)
+    .where(eq(pushSubscriptions.pageId, page.id));
   const payload: PushPayload = {
-    title: TITLE,
+    title: page.title,
     body: postTitle.trim(),
-    url: "/",
+    url: `/${page.slug}`,
   };
   const results = await Promise.all(
     rows.map((row) =>
@@ -97,18 +140,23 @@ async function notifyNewUpdate(postTitle: string): Promise<void> {
     (r): r is Extract<SendResult, { ok: false }> => !r.ok,
   );
   for (const f of failures.filter((f) => !f.gone)) {
-    console.error(`Push notifyNewUpdate: send failed: ${f.detail}`);
+    console.error(
+      `Push notifyNewUpdate(${page.slug}): send failed: ${f.detail}`,
+    );
   }
   console.info(
-    `Push notifyNewUpdate: delivered to ${results.length - failures.length} of ${results.length} devices (${failures.filter((f) => f.gone).length} expired and removed)`,
+    `Push notifyNewUpdate(${page.slug}): delivered to ${results.length - failures.length} of ${results.length} devices (${failures.filter((f) => f.gone).length} expired and removed)`,
   );
 }
 
-function sendTest(subscription: PushSubscriptionInput): Promise<SendResult> {
+function sendTest(
+  page: PushPage,
+  subscription: PushSubscriptionInput,
+): Promise<SendResult> {
   return sendAndPrune(subscription, {
-    title: TITLE,
+    title: page.title,
     body: "Notifications are working. You'll get one like this when there's a new update.",
-    url: "/",
+    url: `/${page.slug}`,
   });
 }
 
@@ -116,6 +164,7 @@ export const Push = {
   isEnabled: (): boolean => config.enabled,
   publicKey: (): string | null => (config.enabled ? config.publicKey : null),
   save,
+  isSaved,
   remove,
   sendTest,
   notifyNewUpdate,
