@@ -254,6 +254,15 @@
   }
 }
 
+/* Notification and email cards on the home page's sample page drift in */
+.landing-float {
+  animation: entry-in 520ms cubic-bezier(0.23, 1, 0.32, 1) 450ms both;
+}
+
+.landing-float-late {
+  animation-delay: 750ms;
+}
+
 /* Tap indicator in the iPhone install walkthrough: appears, presses, holds */
 .tap-ring {
   animation: tap 1100ms cubic-bezier(0.23, 1, 0.32, 1) 350ms both;
