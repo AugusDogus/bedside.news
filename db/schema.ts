@@ -6,6 +6,8 @@ import {
   text,
 } from "drizzle-orm/sqlite-core";
 
+export * from "./auth-schema";
+
 export const posts = sqliteTable("posts", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   title: text("title").notNull(),

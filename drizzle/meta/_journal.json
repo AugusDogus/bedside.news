@@ -43,6 +43,13 @@
       "when": 1794946612037,
       "tag": "0005_free_justice",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1795981090852,
+      "tag": "0006_easy_power_man",
+      "breakpoints": true
     }
   ]
 }

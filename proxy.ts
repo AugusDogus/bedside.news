@@ -16,9 +16,13 @@ const PUBLIC_PATHS = new Set([
   "/manifest.webmanifest",
   "/sw.js",
   "/apple-touch-icon.png",
+  // Account pages: people who run a page sign in with Better Auth, not the site password.
+  "/login",
+  "/signup",
+  "/pages",
 ]);
 // /api/posts and /api/pin authenticate with their own API key (lib/posts-api.ts).
-const PUBLIC_PREFIXES = ["/icons/", "/api/posts", "/api/pin"];
+const PUBLIC_PREFIXES = ["/icons/", "/api/posts", "/api/pin", "/api/auth/"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
