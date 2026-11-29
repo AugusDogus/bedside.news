@@ -12,8 +12,7 @@ Next.js, Better Auth, Turso (libSQL), Drizzle, shadcn/ui.
 bun install
 cp .env.example .env.local   # uses a local SQLite file: file:local.db
 # set BETTER_AUTH_SECRET in .env.local (openssl rand -base64 32)
-bun run db:migrate
-bun run dev
+bun run dev                  # pushes db/schema.ts to the database first
 ```
 
 Open `http://localhost:3000`, create an account, and start a page.
@@ -67,14 +66,21 @@ curl -H "$H" -X PUT -d '{"title":"…","url":"https://…","postId":42}' $API/pi
 ## Database
 
 - Schema: `db/schema.ts` (Better Auth's tables are in `db/auth-schema.ts`).
-- After changing the schema: `bun run db:generate`, then commit the new file in `drizzle/`.
-- `bun run build` applies pending migrations before building, so deploys keep the database up to date.
+- There are no migration files. `bun run db:push` makes the database match the schema, and `bun run dev` runs it first.
+- drizzle-kit asks before any change that would lose data. Read the prompt before agreeing.
 
 ## Deploying to Vercel
 
 1. Push this repo to GitHub and import it as a Vercel project.
 2. Add the Turso integration (Storage tab) and connect a database. It sets `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`.
 3. Set `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` (the site's public address, e.g. `https://bedside.news`), plus any optional variables from `.env.example`.
-4. Add the domain, then redeploy. The build runs the migrations against the database.
+4. Push the schema to the production database, passing its credentials in the shell (copy them from the Vercel project's environment variables):
+
+   ```sh
+   TURSO_DATABASE_URL=libsql://… TURSO_AUTH_TOKEN=… bun run db:push
+   ```
+
+   Do this again whenever the schema changes, before deploying code that needs it.
+5. Add the domain, then redeploy.
 
 Google sign-in needs an OAuth client with the redirect URI `<BETTER_AUTH_URL>/api/auth/callback/google`.
