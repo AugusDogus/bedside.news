@@ -1,9 +1,8 @@
 import type { ReactNode } from "react";
 import { Brand } from "@/components/brand";
 
-// Shared layout for the public privacy policy and terms pages. Carriers
-// review these for text messaging, so they stay public and say nothing about
-// any page's updates.
+// Shared layout for the public privacy policy and terms pages. They stay
+// public and say nothing about any page's updates.
 export function LegalPage({
   title,
   children,

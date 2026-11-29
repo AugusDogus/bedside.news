@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal-page";
-import { SMS_BRAND } from "@/lib/sms-text";
+import { BRAND } from "@/lib/brand";
 import { SUPPORT_EMAIL } from "@/lib/support";
 
 export const metadata: Metadata = { title: "Privacy Policy" };
@@ -10,7 +10,7 @@ export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy Policy">
       <p>
-        {SMS_BRAND} hosts private, password-protected pages where families share
+        {BRAND} hosts private, password-protected pages where families share
         updates on someone they love. This policy explains what we collect and
         how we use it.
       </p>
@@ -40,9 +40,9 @@ export default function PrivacyPage() {
           and which pages you want notifications from.
         </li>
         <li>
-          <strong>Text messages.</strong> If you sign up for texts, we keep your
-          mobile number, which pages you signed up for, when you gave consent,
-          and whether you have opted out.
+          <strong>Email updates.</strong> If you sign up for email updates, we
+          keep your email address, which pages you signed up for, and when you
+          confirmed.
         </li>
         <li>
           <strong>Usage.</strong> We count page views and a few actions, like
@@ -54,44 +54,38 @@ export default function PrivacyPage() {
       <h2>How we use it</h2>
       <p>
         Only to run the pages: to show updates to the people a page is shared
-        with, to let its members post, and to send the notifications and texts
-        people sign up for. Message frequency varies. Message and data rates may
-        apply.
+        with, to let its members post, and to send the notifications and emails
+        people sign up for.
       </p>
 
       <h2>Sharing</h2>
       <p>
         We do not sell, rent, or share your personal information with anyone for
-        their own use. No mobile information will be shared with third parties
-        or affiliates for marketing or promotional purposes. Text messaging
-        originator opt-in data and consent will not be shared with any third
-        parties.
+        their own use, and we never use your email address for marketing.
       </p>
       <p>
         We rely on these providers to run the service, and they handle data only
         for that purpose: Vercel (hosting and analytics), Turso (database),
-        Telnyx (delivering texts), Nightmail (delivering email), Google (if you
-        sign in with Google), and your browser&apos;s push service (delivering
-        notifications, which include the page&apos;s title and the update&apos;s
-        title).
+        Nightmail (delivering email), Google (if you sign in with Google), and
+        your browser&apos;s push service (delivering notifications, which
+        include the page&apos;s title and the update&apos;s title).
       </p>
 
       <h2>Opting out</h2>
       <p>
-        Reply STOP to any text to stop all text messages from {SMS_BRAND}. You
-        will get one final text confirming you have been unsubscribed. Reply
-        START to resubscribe. Reply HELP for help. Turn off notifications from a
-        page&apos;s notification settings, or in your device&apos;s settings.
+        Every update email has a link to stop them, which deletes your address
+        from that page right away. Turn off notifications from a page&apos;s
+        notification settings, or in your device&apos;s settings.
       </p>
 
       <h2>Retention and deletion</h2>
       <p>
         We keep a page&apos;s updates, photos and subscribers until its owner
-        deletes the page, which removes them all. We keep phone numbers and a
-        record of consent or opt-out while the page they belong to exists.{" "}
+        deletes the page, which removes them all. We keep an email address until
+        you unsubscribe or the page is deleted.{" "}
         {SUPPORT_EMAIL ? (
           <>
-            To have your number, your account or anything else deleted, email{" "}
+            To have your account or anything else deleted, email{" "}
             <a
               href={`mailto:${SUPPORT_EMAIL}`}
               className="underline underline-offset-2"
@@ -100,9 +94,7 @@ export default function PrivacyPage() {
             </a>
             .
           </>
-        ) : (
-          "To have your number or your account deleted entirely, reply HELP to any text for our contact details and ask us to remove it."
-        )}
+        ) : null}
       </p>
 
       <p>

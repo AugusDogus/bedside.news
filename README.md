@@ -29,7 +29,7 @@ Run `bun test`, `bunx tsc --noEmit` and `bun run lint` before pushing.
 
 ## Email (optional)
 
-Set `NIGHTMAIL_API_KEY` (a Send key) and `EMAIL_FROM` (e.g. `hello@bedside.news`) to send sign-in links and invitation emails through [Nightmail](https://nightmail.dev). The sender's domain must be verified in the Nightmail workspace. Without them, those options stay hidden and invitations are shared as links.
+Set `NIGHTMAIL_API_KEY` (a Send key) and `EMAIL_FROM` (e.g. `hello@bedside.news`) to send sign-in links, invitation emails and email updates through [Nightmail](https://nightmail.dev). The sender's domain must be verified in the Nightmail workspace. Without them, those options stay hidden and invitations are shared as links.
 
 ## Posts API
 
@@ -57,11 +57,11 @@ curl -H "$H" -X PUT -d '{"title":"…","url":"https://…","postId":42}' $API/pi
 ## Notifications
 
 - **Push:** set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (`bunx web-push generate-vapid-keys`). Each page installs as its own Home Screen app (`/<slug>/manifest.webmanifest`), which iPhones require for notifications. A browser has one push subscription; the `push_subscriptions` table records which pages it follows.
-- **Texts:** sending goes through Telnyx on a 10DLC campaign. Set `TELNYX_API_KEY`, `TELNYX_PUBLIC_KEY` (Portal → Keys & Credentials → Public Key) and `TELNYX_FROM_NUMBER`. Until all three are set, texting is hidden.
-  - Every page texts from the same number, so each message names the page. A STOP reply blocks the whole number, so it opts that phone out of every page; START turns them all back on.
-  - Point the messaging profile's webhook at `https://bedside.news/api/telnyx/webhook` so STOP/START replies are mirrored in the `subscribers` table.
-  - Message wording lives in `lib/sms-text.ts` and must match the campaign's sample messages.
-  - `/privacy`, `/terms` and `/sms-opt-in.png` are public for carrier review and must not mention anything from a page's updates. Set `SUPPORT_EMAIL` to show a contact address on them. Regenerate the screenshot if the subscribe form changes.
+- **Email:** readers who can see a page enter an address at `/<slug>/subscribe`. They get a confirmation email and only start getting updates after opening its link and pressing confirm (double opt-in). Posts with `notify` email every confirmed address with the update's title and a link, never its text.
+  - Every update email has a signed unsubscribe link (`/<slug>/unsubscribe`) and one-click `List-Unsubscribe` headers that POST to `/api/pages/<slug>/unsubscribe`. Links are HMACs with `BETTER_AUTH_SECRET`, so they need no sign-in or page password; unsubscribing deletes the row.
+  - Wording lives in `lib/update-email.ts`. Sending is batched 100 at a time (`lib/email.ts`); a refused batch is retried one email at a time, and failures are logged without affecting the post.
+  - Nightmail's free tier covers 5,000 emails a month, and a new workspace is limited while it's evaluated. Each notified post costs one email per confirmed subscriber, so a busy page with many subscribers can use that up. Check usage in the Nightmail dashboard.
+  - `/privacy` and `/terms` are public and must not mention anything from a page's updates. Set `SUPPORT_EMAIL` to show a contact address on them.
 
 ## Database
 
@@ -81,6 +81,7 @@ curl -H "$H" -X PUT -d '{"title":"…","url":"https://…","postId":42}' $API/pi
    ```
 
    Do the same for the preview database. Do this again whenever the schema changes, before deploying code that needs it.
+
 5. Add the domain, then redeploy.
 
 Google sign-in needs an OAuth client with the redirect URI `<BETTER_AUTH_URL>/api/auth/callback/google`.

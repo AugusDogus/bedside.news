@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalPage } from "@/components/legal-page";
-import { SMS_BRAND } from "@/lib/sms-text";
+import { BRAND } from "@/lib/brand";
 import { SUPPORT_EMAIL } from "@/lib/support";
 
 export const metadata: Metadata = { title: "Terms of Service" };
@@ -21,8 +21,8 @@ export default function TermsPage() {
   return (
     <LegalPage title="Terms of Service">
       <p>
-        {SMS_BRAND} hosts private, password-protected pages where families share
-        updates on someone they love. By using {SMS_BRAND}, whether you start a
+        {BRAND} hosts private, password-protected pages where families share
+        updates on someone they love. By using {BRAND}, whether you start a
         page, post to one, read one or sign up for its notifications, you agree
         to these terms.
       </p>
@@ -65,9 +65,9 @@ export default function TermsPage() {
 
       <h2>Not for emergencies</h2>
       <p>
-        {SMS_BRAND} is for sharing news. It isn&apos;t medical advice and
-        isn&apos;t monitored. Updates and notifications can be delayed or
-        missed. In an emergency, call your local emergency number.
+        {BRAND} is for sharing news. It isn&apos;t medical advice and isn&apos;t
+        monitored. Updates and notifications can be delayed or missed. In an
+        emergency, call your local emergency number.
       </p>
 
       <h2>Ending things</h2>
@@ -87,48 +87,31 @@ export default function TermsPage() {
 
       <h2>No warranty</h2>
       <p>
-        {SMS_BRAND} is provided as is, without warranties of any kind. To the
-        extent the law allows, we aren&apos;t liable for indirect or
-        consequential damages, or for lost data, arising from your use of the
-        service.
+        {BRAND} is provided as is, without warranties of any kind. To the extent
+        the law allows, we aren&apos;t liable for indirect or consequential
+        damages, or for lost data, arising from your use of the service.
       </p>
 
       <h2>Changes</h2>
       <p>
         We may update these terms. When we do, we&apos;ll change the date at the
-        top of this page. Using {SMS_BRAND} after a change means you accept the
-        new terms.
+        top of this page. Using {BRAND} after a change means you accept the new
+        terms.
       </p>
 
-      <h2 id="sms">Text messages</h2>
-      <p>
-        {SMS_BRAND} sends text messages to people who sign up on a page&apos;s
-        text updates form to be told when that page has a new update. Each
-        message names the page and includes a link to it.
-      </p>
+      <h2 id="email-updates">Email updates</h2>
       <ul>
         <li>
-          Message frequency varies with how often updates are posted. Message
-          and data rates may apply. Carriers are not liable for delayed or
-          undelivered messages.
+          Readers can ask for an email when a page has a new update. We send one
+          email to confirm the address, and nothing more until it&apos;s
+          confirmed.
         </li>
         <li>
-          Reply STOP to any message to unsubscribe from all {SMS_BRAND} texts.
-          You will receive one confirmation text and no further messages.
-        </li>
-        <li>Reply START to resubscribe.</li>
-        <li>
-          Reply HELP for help
-          {SUPPORT_EMAIL && (
-            <>
-              , or email <SupportLink />
-            </>
-          )}
-          .
+          Update emails name the page and the update&apos;s title, with a link
+          to the page. They never include the update itself.
         </li>
         <li>
-          We will not share your mobile information with third parties for
-          promotional or marketing purposes.
+          Every update email has a link to stop them, which works right away.
         </li>
       </ul>
 

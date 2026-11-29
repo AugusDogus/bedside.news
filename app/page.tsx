@@ -56,8 +56,8 @@ export default function Home() {
             first.
           </Point>
           <Point title="They hear right away">
-            Readers can turn on notifications or texts, so nobody has to keep
-            checking.
+            Readers can turn on notifications or email updates, so nobody has to
+            keep checking.
           </Point>
           <Point title="Kept private">
             Pages are hidden from search engines, photos are stripped of their
