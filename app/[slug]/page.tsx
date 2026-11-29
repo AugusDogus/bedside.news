@@ -80,11 +80,12 @@ function HeaderAction({ page, viewer }: { page: Page; viewer: Viewer }) {
   if (Viewer.canPost(viewer)) {
     return (
       <div className="flex items-center gap-4">
-        {Viewer.canManage(viewer) && (
-          <Link href={`/${page.slug}/settings`} className={headerLink}>
-            Settings
-          </Link>
-        )}
+        <Link href="/pages" className={`${headerLink} hidden sm:inline`}>
+          Your pages
+        </Link>
+        <Link href={`/${page.slug}/settings`} className={headerLink}>
+          Settings
+        </Link>
         <PostComposer
           slug={page.slug}
           canNotify={Push.isEnabled() || Sms.isEnabled()}

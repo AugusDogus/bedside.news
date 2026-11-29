@@ -11,6 +11,7 @@ import { SiteUrl } from "@/lib/site-url";
 import { Viewer } from "@/lib/viewer";
 import { ApiKeysSection } from "./api-keys-section";
 import { DeletePageForm } from "./delete-page-form";
+import { LeavePageButton } from "./leave-page-button";
 import { MembersSection } from "./members-section";
 import { SettingsForm } from "./settings-form";
 
@@ -73,10 +74,13 @@ async function Settings({ rawSlug }: { rawSlug: string }) {
             )}
           </>
         ) : (
-          <p className="text-lg text-ink-soft">
-            Only the page&apos;s owners and admins can change its settings. Ask
-            one of them if something needs updating.
-          </p>
+          <div className="flex flex-col gap-10">
+            <p className="text-lg text-ink-soft">
+              Only the page&apos;s owners and admins can change its settings.
+              Ask one of them if something needs updating.
+            </p>
+            {viewer.kind === "member" && <LeavePageButton slug={page.slug} />}
+          </div>
         )}
       </div>
     </>
