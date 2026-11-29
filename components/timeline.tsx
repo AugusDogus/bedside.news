@@ -53,7 +53,7 @@ function PostBodyText({ body }: { body: string }) {
 
 // Each photo opens full size in a new tab. Plain <img> rather than next/image:
 // the optimizer fetches images without the visitor's cookie, and /photos is
-// behind the site password. Photos are already resized when uploaded.
+// behind the page password. Photos are already resized when uploaded.
 function PostPhotos({ photos, title }: { photos: PhotoMeta[]; title: string }) {
   const single = photos.length === 1;
   return (

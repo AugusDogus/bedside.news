@@ -11,8 +11,11 @@ import { subscribe, type SubscribeState } from "./actions";
 
 const initialState: SubscribeState = { status: "idle" };
 
-export function SubscribeForm() {
-  const [state, action, pending] = useActionState(subscribe, initialState);
+export function SubscribeForm({ slug }: { slug: string }) {
+  const [state, action, pending] = useActionState(
+    subscribe.bind(null, slug),
+    initialState,
+  );
 
   if (state.status === "subscribed") {
     return (

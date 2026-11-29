@@ -1,7 +1,12 @@
+import { Pages } from "@/lib/pages";
 import { Photos } from "@/lib/photos";
 import { parseId } from "@/lib/posts-api";
+import { Viewer } from "@/lib/viewer";
 
-// GET /photos/:id: a post's photo. Behind the site password (see proxy.ts).
+const NOT_FOUND = "This photo doesn't exist or was removed.";
+
+// GET /photos/:id: a post's photo, for people who can read its page. Anyone
+// else gets the same 404 as a missing photo, so ids reveal nothing.
 // A photo never changes once saved, so browsers may keep it for good.
 export async function GET(
   _request: Request,
@@ -10,10 +15,9 @@ export async function GET(
   const { id: rawId } = await ctx.params;
   const id = parseId(rawId);
   const image = id === null ? undefined : await Photos.getImage(id);
-  if (!image) {
-    return new Response("This photo doesn't exist or was removed.", {
-      status: 404,
-    });
+  const page = image ? await Pages.byId(image.pageId) : null;
+  if (!image || !page || !Viewer.canRead(await Viewer.of(page))) {
+    return new Response(NOT_FOUND, { status: 404 });
   }
   return new Response(new Uint8Array(image.data), {
     headers: {

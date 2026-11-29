@@ -1,7 +1,6 @@
 "use server";
 
 import { updateTag } from "next/cache";
-import { redirect } from "next/navigation";
 import { after } from "next/server";
 import { trackServerEvent } from "@/lib/analytics";
 import type { PinInputError } from "@/lib/pin-input";
@@ -10,20 +9,32 @@ import { Pins } from "@/lib/pins";
 import { Posts, type PostInput, type PostInputError } from "@/lib/posts";
 import { Pages, type Page } from "@/lib/pages";
 import { Push } from "@/lib/push";
-import { currentRole } from "@/lib/session";
-import { Slug } from "@/lib/slug";
 import { Sms } from "@/lib/sms";
 import { Subscribers } from "@/lib/subscribers";
+import { Viewer } from "@/lib/viewer";
 
-// The page a form was submitted from. Actions take the slug from the client,
-// so it's looked up again here rather than trusted.
-async function pageFrom(slug: string): Promise<Page | null> {
-  const parsed = Slug.parse(slug);
-  return parsed === null ? null : Pages.bySlug(parsed);
+// The page a form was submitted from, if the person may post to it. Actions
+// take the slug from the client, so the page and membership are checked here.
+async function postablePage(
+  slug: string,
+): Promise<{ ok: true; page: Page } | { ok: false; message: string }> {
+  const page = await Pages.find(slug);
+  if (page === null) {
+    return {
+      ok: false,
+      message:
+        "This page no longer exists, so nothing was saved. Reload to check the address.",
+    };
+  }
+  if (!Viewer.canPost(await Viewer.of(page))) {
+    return {
+      ok: false,
+      message:
+        "Only people invited to post on this page can do that, so nothing was saved. Sign in with the account you were invited with.",
+    };
+  }
+  return { ok: true, page };
 }
-
-const PAGE_GONE =
-  "This page no longer exists, so nothing was saved. Reload to check the address.";
 
 export type PostFormState =
   | { status: "idle" }
@@ -41,30 +52,16 @@ export async function createPost(
   _prev: PostFormState,
   formData: FormData,
 ): Promise<PostFormState> {
-  const role = await currentRole();
-  if (role === null) {
-    redirect("/enter");
-  }
-
   const values: PostInput = {
     title: String(formData.get("title") ?? ""),
     body: String(formData.get("body") ?? ""),
   };
 
-  if (role !== "poster") {
-    return {
-      status: "error",
-      message:
-        "Only people with the posting password can post. Nothing was saved. Ask whoever runs this site for it.",
-      field: null,
-      values,
-    };
+  const allowed = await postablePage(slug);
+  if (!allowed.ok) {
+    return { status: "error", message: allowed.message, field: null, values };
   }
-
-  const page = await pageFrom(slug);
-  if (page === null) {
-    return { status: "error", message: PAGE_GONE, field: null, values };
-  }
+  const { page } = allowed;
 
   const parsed = Posts.parse(formData);
   if (!parsed.ok) {
@@ -131,37 +128,22 @@ export type PinFormValues = Record<
   string
 >;
 
-async function requirePoster(): Promise<PinFormState | null> {
-  const role = await currentRole();
-  if (role === null) redirect("/enter");
-  return role === "poster"
-    ? null
-    : {
-        status: "error",
-        message:
-          "Only people with the posting password can change the pinned card. Nothing was changed.",
-        field: null,
-      };
-}
-
 export async function savePin(
   slug: string,
   _prev: PinFormState,
   formData: FormData,
 ): Promise<PinFormState> {
-  const denied = await requirePoster();
-  if (denied) return denied;
-
   const values: PinFormValues = {
     title: String(formData.get("title") ?? ""),
     subtitle: String(formData.get("subtitle") ?? ""),
     url: String(formData.get("url") ?? ""),
     postId: String(formData.get("postId") ?? ""),
   };
-  const page = await pageFrom(slug);
-  if (page === null) {
-    return { status: "error", message: PAGE_GONE, field: null, values };
+  const allowed = await postablePage(slug);
+  if (!allowed.ok) {
+    return { status: "error", message: allowed.message, field: null, values };
   }
+  const { page } = allowed;
   const parsed = Pins.parseForm(formData);
   if (!parsed.ok) {
     return {
@@ -188,12 +170,11 @@ export async function savePin(
 }
 
 export async function removePin(slug: string): Promise<PinFormState> {
-  const denied = await requirePoster();
-  if (denied) return denied;
-  const page = await pageFrom(slug);
-  if (page === null) {
-    return { status: "error", message: PAGE_GONE, field: null };
+  const allowed = await postablePage(slug);
+  if (!allowed.ok) {
+    return { status: "error", message: allowed.message, field: null };
   }
+  const { page } = allowed;
   try {
     await Pins.clear(page.id);
   } catch (error) {

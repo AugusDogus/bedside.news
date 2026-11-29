@@ -104,7 +104,10 @@ function apiString(
 // PUT /api/pin replaces the whole pin, so every field but title/url is optional.
 function parseApi(json: unknown): Result<PinInput, PinInputError> {
   if (!isRecord(json)) {
-    return { ok: false, error: { field: null, message: "Send a JSON object." } };
+    return {
+      ok: false,
+      error: { field: null, message: "Send a JSON object." },
+    };
   }
   const extra = Object.keys(json).filter(
     (key) => !(API_FIELDS as readonly string[]).includes(key),
@@ -127,7 +130,11 @@ function parseApi(json: unknown): Result<PinInput, PinInputError> {
   const rawPostId = json.postId ?? null;
   if (
     rawPostId !== null &&
-    !(typeof rawPostId === "number" && Number.isInteger(rawPostId) && rawPostId > 0)
+    !(
+      typeof rawPostId === "number" &&
+      Number.isInteger(rawPostId) &&
+      rawPostId > 0
+    )
   ) {
     return {
       ok: false,

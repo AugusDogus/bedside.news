@@ -2,8 +2,7 @@
 // "[storming](https://www.brainline.org/dchub/storming)" renders as a link.
 // Only http(s) URLs become links; anything else is left as written.
 export type PostBodySegment =
-  | { kind: "text"; text: string }
-  | { kind: "link"; text: string; href: string };
+  { kind: "text"; text: string } | { kind: "link"; text: string; href: string };
 
 const LINK = /\[([^\]\n]+)\]\(([^)\s]+)\)/g;
 

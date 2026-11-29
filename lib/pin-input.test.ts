@@ -13,16 +13,28 @@ describe("PinInput.fromForm", () => {
   test("trims fields and treats an empty post choice as no post", () => {
     expect(
       PinInput.fromForm(
-        form({ title: " Support the family ", subtitle: "", url: LINK, postId: "" }),
+        form({
+          title: " Support the family ",
+          subtitle: "",
+          url: LINK,
+          postId: "",
+        }),
       ),
     ).toEqual({
       ok: true,
-      value: { title: "Support the family", subtitle: "", url: LINK, postId: null },
+      value: {
+        title: "Support the family",
+        subtitle: "",
+        url: LINK,
+        postId: null,
+      },
     });
   });
 
   test("reads the chosen post id", () => {
-    const result = PinInput.fromForm(form({ title: "x", url: LINK, postId: "88" }));
+    const result = PinInput.fromForm(
+      form({ title: "x", url: LINK, postId: "88" }),
+    );
     expect(result.ok && result.value.postId).toBe(88);
   });
 
@@ -34,16 +46,25 @@ describe("PinInput.fromForm", () => {
   });
 
   test("requires a title", () => {
-    const result = PinInput.fromForm(form({ title: " ", url: LINK, postId: "" }));
+    const result = PinInput.fromForm(
+      form({ title: " ", url: LINK, postId: "" }),
+    );
     expect(!result.ok && result.error.field).toBe("title");
   });
 });
 
 describe("PinInput.parseApi", () => {
   test("defaults subtitle to empty and postId to null", () => {
-    expect(PinInput.parseApi({ title: "Support the family", url: LINK })).toEqual({
+    expect(
+      PinInput.parseApi({ title: "Support the family", url: LINK }),
+    ).toEqual({
       ok: true,
-      value: { title: "Support the family", subtitle: "", url: LINK, postId: null },
+      value: {
+        title: "Support the family",
+        subtitle: "",
+        url: LINK,
+        postId: null,
+      },
     });
   });
 

@@ -102,7 +102,7 @@ export function PinEditor({
             {pin ? "Pinned card" : "Pin a link"}
           </DialogTitle>
           <DialogDescription className="mt-1">
-            Shown above the updates for everyone with the site password.
+            Shown above the updates for everyone who can read this page.
           </DialogDescription>
           <form action={action} className="mt-6 flex flex-col gap-5">
             <div className="flex flex-col gap-2">

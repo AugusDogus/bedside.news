@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { NotifyLink } from "@/components/notify-link";
 import { PostComposer } from "@/components/post-composer";
@@ -7,19 +6,20 @@ import { PinEditor } from "@/components/pin-editor";
 import { PinnedCard } from "@/components/pinned-card";
 import { Timeline } from "@/components/timeline";
 import { Wordmark } from "@/components/wordmark";
-import { Pages, type Page } from "@/lib/pages";
+import { PageRoute } from "@/lib/page-route";
+import type { Page } from "@/lib/pages";
 import { Pins, type Pin } from "@/lib/pins";
 import { Posts, type Post } from "@/lib/posts";
 import { Push } from "@/lib/push";
-import { currentRole } from "@/lib/session";
-import { Slug } from "@/lib/slug";
+import { ReturnPath } from "@/lib/return-path";
 import { Sms } from "@/lib/sms";
+import { Viewer } from "@/lib/viewer";
 
 const heroLink =
   "text-left text-[0.95rem] text-sage-deep/70 underline decoration-1 underline-offset-[0.2em] transition-colors hover:text-sage-deep";
 
-// The address is only known per request, so the page renders behind a
-// boundary. Its settings, posts and pin are cached, so it streams quickly.
+// The address and who's viewing are only known per request, so the page
+// renders behind a boundary. Its settings, posts and pin are cached.
 export default function TimelinePage({ params }: PageProps<"/[slug]">) {
   return (
     <main className="flex flex-1 flex-col">
@@ -33,18 +33,14 @@ export default function TimelinePage({ params }: PageProps<"/[slug]">) {
 }
 
 async function PageView({ rawSlug }: { rawSlug: string }) {
-  const slug = Slug.parse(rawSlug);
-  const page = slug === null ? null : await Pages.bySlug(slug);
-  if (page === null) notFound();
+  const { page, viewer } = await PageRoute.readable(rawSlug);
   const vapidPublicKey = Push.publicKey();
 
   return (
     <>
       <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-6">
         <Wordmark title={page.title} />
-        <Suspense fallback={null}>
-          <HeaderAction page={page} />
-        </Suspense>
+        <HeaderAction page={page} viewer={viewer} />
       </header>
 
       <section className="mx-auto w-full max-w-6xl px-6 pt-20 pb-20 md:pt-32 md:pb-28">
@@ -54,12 +50,13 @@ async function PageView({ rawSlug }: { rawSlug: string }) {
         <div className="mt-6 flex flex-col items-start gap-2">
           {vapidPublicKey !== null && (
             <NotifyLink
+              slug={page.slug}
               vapidPublicKey={vapidPublicKey}
               linkClassName={heroLink}
             />
           )}
           {Sms.isEnabled() && (
-            <Link href="/subscribe" className={heroLink}>
+            <Link href={`/${page.slug}/subscribe`} className={heroLink}>
               Get a text when there&apos;s a new update
             </Link>
           )}
@@ -68,7 +65,7 @@ async function PageView({ rawSlug }: { rawSlug: string }) {
 
       <section className="flex-1 bg-linear-to-b from-background to-surface to-40%">
         <div className="mx-auto w-full max-w-5xl px-6 pb-24">
-          <Pinned page={page} />
+          <Pinned page={page} viewer={viewer} />
           <Updates page={page} />
         </div>
       </section>
@@ -76,9 +73,8 @@ async function PageView({ rawSlug }: { rawSlug: string }) {
   );
 }
 
-async function HeaderAction({ page }: { page: Page }) {
-  const role = await currentRole();
-  if (role === "poster") {
+function HeaderAction({ page, viewer }: { page: Page; viewer: Viewer }) {
+  if (Viewer.canPost(viewer)) {
     return (
       <PostComposer
         slug={page.slug}
@@ -88,7 +84,7 @@ async function HeaderAction({ page }: { page: Page }) {
   }
   return (
     <Link
-      href="/enter"
+      href={ReturnPath.signInHref("/login", `/${page.slug}`)}
       className="shrink-0 text-sm text-muted-foreground transition-colors hover:text-foreground"
     >
       Post an update
@@ -101,17 +97,14 @@ async function Updates({ page }: { page: Page }) {
   return <Timeline posts={posts} />;
 }
 
-async function Pinned({ page }: { page: Page }) {
+async function Pinned({ page, viewer }: { page: Page; viewer: Viewer }) {
   const [pin, posts] = await Promise.all([
     Pins.get(page.id),
     Posts.listNewestFirst(page.id),
   ]);
-  // The role check reads cookies, so only the edit control waits on it.
-  const editor = (
-    <Suspense fallback={null}>
-      <PinEditorForPoster slug={page.slug} pin={pin} posts={posts} />
-    </Suspense>
-  );
+  const editor = Viewer.canPost(viewer) ? (
+    <PinEditorFor slug={page.slug} pin={pin} posts={posts} />
+  ) : null;
   if (pin === null) return editor;
   const readMorePostId =
     pin.postId !== null && posts.some((post) => post.id === pin.postId)
@@ -122,7 +115,7 @@ async function Pinned({ page }: { page: Page }) {
   );
 }
 
-async function PinEditorForPoster({
+function PinEditorFor({
   slug,
   pin,
   posts,
@@ -131,7 +124,6 @@ async function PinEditorForPoster({
   pin: Pin | null;
   posts: Post[];
 }) {
-  if ((await currentRole()) !== "poster") return null;
   return (
     <PinEditor
       slug={slug}

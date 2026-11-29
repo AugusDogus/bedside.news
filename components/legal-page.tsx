@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { Brand } from "@/components/brand";
 
 // Shared layout for the public privacy policy and terms pages. These must stay
-// reachable without the site password (carriers review them) and must not
+// reachable without any password (carriers review them) and must not
 // mention anything about John's health.
 export function LegalPage({
   title,

@@ -1,36 +1,28 @@
-import { createHash, timingSafeEqual } from "node:crypto";
+import { createHmac, timingSafeEqual } from "node:crypto";
 
-// Viewers can read updates. Posters can also publish them.
-export type Role = "viewer" | "poster";
+// Readers get into a page with its shared password. Entering it sets a cookie
+// for that page only, holding an HMAC of the page and its password: it can't
+// be forged without the server secret, and changing the password signs every
+// reader out.
 
-// Passwords are compared case-insensitively, ignoring surrounding whitespace.
-const VIEWER_PASSWORD = "doe";
-
-const COOKIE_NAME = "nh_access";
+const COOKIE_PREFIX = "bn_read_";
 const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
 
+type Readable = { id: string; viewerPassword: string };
+
+// Passwords are compared case-insensitively, ignoring surrounding whitespace.
 function normalize(password: string): string {
   return password.trim().toLowerCase();
 }
 
-// Set in Vercel. When unset, nobody can post.
-function posterPassword(): string | null {
-  const value = normalize(process.env.POST_PASSWORD ?? "");
-  return value === "" ? null : value;
-}
-
-function passwordFor(role: Role): string | null {
-  return role === "viewer" ? VIEWER_PASSWORD : posterPassword();
-}
-
-// The cookie holds a hash of the role and its password, so it can't be forged
-// without knowing the password, and changing a password signs that role out.
-function tokenFor(role: Role): string | null {
-  const password = passwordFor(role);
-  if (password === null) return null;
-  return createHash("sha256")
-    .update(`bedside-news:${role}:${password}`)
-    .digest("hex");
+function secret(): string {
+  const value = process.env.BETTER_AUTH_SECRET;
+  if (!value) {
+    throw new Error(
+      "BETTER_AUTH_SECRET is not set, so page passwords can't be checked. Set it in .env.local or the Vercel project (generate with: openssl rand -base64 32).",
+    );
+  }
+  return value;
 }
 
 function safeEqual(a: string, b: string): boolean {
@@ -39,28 +31,29 @@ function safeEqual(a: string, b: string): boolean {
   );
 }
 
-function roleForPassword(input: string): Role | null {
-  const attempt = normalize(input);
-  const poster = posterPassword();
-  if (poster !== null && safeEqual(attempt, poster)) return "poster";
-  if (safeEqual(attempt, VIEWER_PASSWORD)) return "viewer";
-  return null;
+function cookieName(pageId: string): string {
+  return `${COOKIE_PREFIX}${pageId}`;
 }
 
-function roleFromToken(value: string | undefined): Role | null {
-  if (value === undefined) return null;
-  for (const role of ["poster", "viewer"] as const) {
-    const token = tokenFor(role);
-    if (token !== null && safeEqual(value, token)) return role;
-  }
-  return null;
+function tokenFor(page: Readable): string {
+  return createHmac("sha256", secret())
+    .update(`read:${page.id}:${normalize(page.viewerPassword)}`)
+    .digest("hex");
+}
+
+function passwordMatches(page: Readable, attempt: string): boolean {
+  return safeEqual(normalize(attempt), normalize(page.viewerPassword));
+}
+
+function tokenMatches(page: Readable, value: string | undefined): boolean {
+  return value !== undefined && safeEqual(value, tokenFor(page));
 }
 
 export const Access = {
-  cookieName: COOKIE_NAME,
+  cookieName,
   tokenFor,
-  roleForPassword,
-  roleFromToken,
+  passwordMatches,
+  tokenMatches,
   cookieOptions: {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",

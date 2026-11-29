@@ -1,18 +1,33 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import { NotificationsSetup } from "@/components/notifications-setup";
-import { Brand } from "@/components/brand";
+import { PageHeader } from "@/components/page-header";
 import { Device } from "@/lib/device";
+import { PageRoute } from "@/lib/page-route";
 import { Push } from "@/lib/push";
 
 export const metadata: Metadata = { title: "Notifications" };
 
-export default function NotificationsPage() {
-  const vapidPublicKey = Push.publicKey();
+export default function NotificationsPage({
+  params,
+}: PageProps<"/[slug]/notifications">) {
   return (
     <main className="flex flex-1 flex-col">
-      <header className="mx-auto flex h-16 w-full max-w-6xl items-center px-6">
-        <Brand />
-      </header>
+      <Suspense fallback={null}>
+        {params.then(({ slug }) => (
+          <Notifications rawSlug={slug} />
+        ))}
+      </Suspense>
+    </main>
+  );
+}
+
+async function Notifications({ rawSlug }: { rawSlug: string }) {
+  const { page } = await PageRoute.readable(rawSlug);
+  const vapidPublicKey = Push.publicKey();
+  return (
+    <>
+      <PageHeader slug={page.slug} title={page.title} />
       {process.env.NODE_ENV === "development" && <DevPreviewBar />}
       <div className="mx-auto w-full max-w-3xl px-6 pt-12 pb-24 md:pt-20">
         <h1 className="mb-6 font-serif text-4xl leading-tight font-medium text-balance md:text-5xl">
@@ -23,10 +38,13 @@ export default function NotificationsPage() {
             Notifications aren&apos;t set up on this site yet.
           </p>
         ) : (
-          <NotificationsSetup vapidPublicKey={vapidPublicKey} />
+          <NotificationsSetup
+            slug={page.slug}
+            vapidPublicKey={vapidPublicKey}
+          />
         )}
       </div>
-    </main>
+    </>
   );
 }
 

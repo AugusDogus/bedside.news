@@ -1,20 +1,25 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { Pages } from "@/lib/pages";
 import { Push } from "@/lib/push";
 import { PushSubscriptionInput } from "@/lib/push-subscription";
-import { currentRole } from "@/lib/session";
+import { Viewer } from "@/lib/viewer";
 
 export type PushActionResult = { ok: true } | { ok: false; message: string };
 
-async function requireSignedIn(): Promise<void> {
-  if ((await currentRole()) === null) redirect("/enter");
+// Only people who can read the page may subscribe to it.
+async function requireReader(slug: string): Promise<void> {
+  const page = await Pages.find(slug);
+  if (page === null) redirect("/");
+  if (!Viewer.canRead(await Viewer.of(page))) redirect(`/${page.slug}/enter`);
 }
 
 export async function savePushSubscription(
+  slug: string,
   subscription: unknown,
 ): Promise<PushActionResult> {
-  await requireSignedIn();
+  await requireReader(slug);
   const parsed = PushSubscriptionInput.parse(subscription);
   if (parsed === null) {
     console.error(
@@ -39,15 +44,19 @@ export async function savePushSubscription(
   return { ok: true };
 }
 
-export async function removePushSubscription(endpoint: string): Promise<void> {
-  await requireSignedIn();
+export async function removePushSubscription(
+  slug: string,
+  endpoint: string,
+): Promise<void> {
+  await requireReader(slug);
   await Push.remove(endpoint);
 }
 
 export async function sendTestPush(
+  slug: string,
   subscription: unknown,
 ): Promise<PushActionResult> {
-  await requireSignedIn();
+  await requireReader(slug);
   const parsed = PushSubscriptionInput.parse(subscription);
   if (parsed === null) {
     return {

@@ -607,9 +607,7 @@ function HomeScreen() {
               <span data-tap="icon">
                 <AppIcon className="size-10 rounded-[11px] ring-2 ring-white/70" />
               </span>
-              <span className="text-[8px] font-medium text-white">
-                John
-              </span>
+              <span className="text-[8px] font-medium text-white">John</span>
             </div>
           ) : (
             <div key={i} className="flex flex-col items-center gap-1">

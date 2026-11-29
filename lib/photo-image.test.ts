@@ -17,7 +17,10 @@ async function sidewaysPhoto(width: number, height: number): Promise<Buffer> {
 
 describe("PhotoImage.encode", () => {
   test("turns the photo upright and shrinks it to the size limit", async () => {
-    const result = await PhotoImage.encode(await sidewaysPhoto(4000, 3000), "a.jpg");
+    const result = await PhotoImage.encode(
+      await sidewaysPhoto(4000, 3000),
+      "a.jpg",
+    );
     if (!result.ok) throw new Error(result.error.message);
     // Displayed upright it's 3000 wide by 4000 tall; the long edge is capped.
     expect(result.value).toMatchObject({
@@ -31,14 +34,20 @@ describe("PhotoImage.encode", () => {
   });
 
   test("strips EXIF metadata such as camera and location", async () => {
-    const result = await PhotoImage.encode(await sidewaysPhoto(400, 300), "a.jpg");
+    const result = await PhotoImage.encode(
+      await sidewaysPhoto(400, 300),
+      "a.jpg",
+    );
     if (!result.ok) throw new Error(result.error.message);
     const meta = await sharp(result.value.data).metadata();
     expect(meta.exif).toBeUndefined();
   });
 
   test("doesn't enlarge small photos", async () => {
-    const result = await PhotoImage.encode(await sidewaysPhoto(400, 300), "a.jpg");
+    const result = await PhotoImage.encode(
+      await sidewaysPhoto(400, 300),
+      "a.jpg",
+    );
     expect(result.ok && [result.value.width, result.value.height]).toEqual([
       300, 400,
     ]);

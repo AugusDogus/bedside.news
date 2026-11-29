@@ -6,7 +6,7 @@ import {
   removePushSubscription,
   savePushSubscription,
   sendTestPush,
-} from "@/app/notifications/actions";
+} from "@/app/[slug]/notifications/actions";
 import { Device } from "@/lib/device";
 
 export type PushState =
@@ -53,6 +53,7 @@ function base64UrlToBytes(base64Url: string): Uint8Array<ArrayBuffer> {
 // Push subscription state and actions for this device. Only call on devices
 // where Device.detect() is "supported". `where` labels analytics events.
 export function usePushSubscription(
+  slug: string,
   vapidPublicKey: string,
   where: "home" | "page",
 ) {
@@ -75,7 +76,7 @@ export function usePushSubscription(
       if (existing) {
         setState({ kind: "on", subscription: existing });
         // Re-save in case the server lost it; harmless if it's already there.
-        void savePushSubscription(existing.toJSON());
+        void savePushSubscription(slug, existing.toJSON());
       } else {
         setState({
           kind: Notification.permission === "denied" ? "denied" : "off",
@@ -88,7 +89,7 @@ export function usePushSubscription(
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [slug]);
 
   async function turnOn() {
     const registration = registrationRef.current;
@@ -137,7 +138,7 @@ export function usePushSubscription(
       } finally {
         setAwaitingAnswer(false);
       }
-      const saved = await savePushSubscription(subscription.toJSON());
+      const saved = await savePushSubscription(slug, subscription.toJSON());
       if (!saved.ok) {
         await subscription.unsubscribe();
         setNotice({ tone: "error", text: saved.message });
@@ -167,7 +168,7 @@ export function usePushSubscription(
     setBusy(true);
     setNotice(null);
     try {
-      await removePushSubscription(subscription.endpoint);
+      await removePushSubscription(slug, subscription.endpoint);
       await subscription.unsubscribe();
       setState({ kind: "off" });
       track("Notifications off", { where });
@@ -186,7 +187,7 @@ export function usePushSubscription(
   async function test(subscription: PushSubscription) {
     setBusy(true);
     setNotice(null);
-    const result = await sendTestPush(subscription.toJSON());
+    const result = await sendTestPush(slug, subscription.toJSON());
     setBusy(false);
     setNotice(
       result.ok

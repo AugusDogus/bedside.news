@@ -8,19 +8,30 @@ import { enter, type EnterState } from "./actions";
 
 const initialState: EnterState = { status: "idle" };
 
-export function EnterForm() {
-  const [state, action, pending] = useActionState(enter, initialState);
-  const isWrong = state.status === "wrong-password";
+const MESSAGES: Record<Exclude<EnterState["status"], "idle">, string> = {
+  "wrong-password":
+    "That password isn't right. Ask whoever shared this page with you.",
+  "page-gone":
+    "This page no longer exists. Ask whoever shared it with you for the new address.",
+};
+
+export function EnterForm({ slug, title }: { slug: string; title: string }) {
+  const [state, action, pending] = useActionState(
+    enter.bind(null, slug),
+    initialState,
+  );
+  const error = state.status === "idle" ? null : MESSAGES[state.status];
 
   return (
     <form action={action} className="flex flex-col gap-3">
       {/* Without a username field, Safari treats this as a sign-up form and
-          offers "Use Strong Password?". This makes it a normal sign-in. */}
+          offers "Use Strong Password?". The page title keeps each page's
+          saved password separate in password managers. */}
       <input
         type="text"
         name="username"
         autoComplete="username"
-        defaultValue="John's Health Updates"
+        defaultValue={title}
         hidden
         readOnly
       />
@@ -36,8 +47,8 @@ export function EnterForm() {
           autoComplete="current-password"
           autoFocus
           required
-          aria-invalid={isWrong || undefined}
-          aria-describedby={isWrong ? "password-error" : undefined}
+          aria-invalid={error !== null || undefined}
+          aria-describedby={error ? "password-error" : undefined}
           className="h-10 bg-background"
         />
         <Button
@@ -49,9 +60,9 @@ export function EnterForm() {
           Enter
         </Button>
       </div>
-      {isWrong && (
+      {error && (
         <p id="password-error" className="text-sm text-destructive">
-          That password isn&apos;t right. Ask whoever shared this site with you.
+          {error}
         </p>
       )}
     </form>

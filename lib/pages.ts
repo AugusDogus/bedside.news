@@ -61,6 +61,12 @@ async function bySlug(slug: Slug): Promise<Page | null> {
   return rows[0] ? toPage(rows[0]) : null;
 }
 
+// The page at a URL segment, or null when there's none.
+async function find(rawSlug: string): Promise<Page | null> {
+  const slug = Slug.parse(rawSlug);
+  return slug === null ? null : bySlug(slug);
+}
+
 async function byId(id: string): Promise<Page | null> {
   const rows = await db
     .select(columns)
@@ -175,6 +181,7 @@ async function create(
 export const Pages = {
   tagFor,
   bySlug,
+  find,
   byId,
   roleOf,
   listForUser,

@@ -1,8 +1,9 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { Pages } from "@/lib/pages";
 import { Phone } from "@/lib/phone";
-import { currentRole } from "@/lib/session";
+import { Viewer } from "@/lib/viewer";
 import { Sms } from "@/lib/sms";
 import { Subscribers } from "@/lib/subscribers";
 
@@ -17,10 +18,13 @@ export type SubscribeState =
   | { status: "subscribed"; phone: string };
 
 export async function subscribe(
+  slug: string,
   _prev: SubscribeState,
   formData: FormData,
 ): Promise<SubscribeState> {
-  if ((await currentRole()) === null) redirect("/enter");
+  const page = await Pages.find(slug);
+  if (page === null) redirect("/");
+  if (!Viewer.canRead(await Viewer.of(page))) redirect(`/${page.slug}/enter`);
 
   const rawPhone = String(formData.get("phone") ?? "");
   const phone = Phone.parse(rawPhone);

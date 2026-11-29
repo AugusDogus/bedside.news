@@ -14,24 +14,27 @@ const LABEL = "Get notified about new updates";
 // The home page's notifications entry point. Where the browser can subscribe
 // directly (Android, computers, the installed iPhone app) it turns notifications
 // on in place; elsewhere (iPhone in Safari, unsupported browsers) it links to
-// /notifications, which has the walkthrough or explanation.
+// /[slug]/notifications, which has the walkthrough or explanation.
 export function NotifyLink({
+  slug,
   vapidPublicKey,
   linkClassName,
 }: {
+  slug: string;
   vapidPublicKey: string;
   linkClassName: string;
 }) {
   const device = useDevice();
   if (device !== "supported") {
     return (
-      <Link href="/notifications" className={linkClassName}>
+      <Link href={`/${slug}/notifications`} className={linkClassName}>
         {LABEL}
       </Link>
     );
   }
   return (
     <InPlaceNotify
+      slug={slug}
       vapidPublicKey={vapidPublicKey}
       linkClassName={linkClassName}
     />
@@ -39,13 +42,16 @@ export function NotifyLink({
 }
 
 function InPlaceNotify({
+  slug,
   vapidPublicKey,
   linkClassName,
 }: {
+  slug: string;
   vapidPublicKey: string;
   linkClassName: string;
 }) {
   const { state, busy, awaitingAnswer, notice, turnOn } = usePushSubscription(
+    slug,
     vapidPublicKey,
     "home",
   );
@@ -57,7 +63,7 @@ function InPlaceNotify({
           <Check className="size-4 text-sage-deep" strokeWidth={2.5} />
           Notifications are on for this device
         </span>
-        <Link href="/notifications" className={linkClassName}>
+        <Link href={`/${slug}/notifications`} className={linkClassName}>
           Manage
         </Link>
       </p>
@@ -66,7 +72,7 @@ function InPlaceNotify({
 
   if (state.kind === "denied") {
     return (
-      <Link href="/notifications" className={linkClassName}>
+      <Link href={`/${slug}/notifications`} className={linkClassName}>
         Notifications are blocked. See how to turn them on
       </Link>
     );

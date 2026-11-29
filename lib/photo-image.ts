@@ -39,7 +39,10 @@ async function encode(
       },
     };
   } catch (error) {
-    console.error(`PhotoImage.encode: decoding ${name || "photo"} failed`, error);
+    console.error(
+      `PhotoImage.encode: decoding ${name || "photo"} failed`,
+      error,
+    );
     return {
       ok: false,
       error: {

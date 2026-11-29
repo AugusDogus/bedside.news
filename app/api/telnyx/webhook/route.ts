@@ -3,7 +3,7 @@ import { Sms } from "@/lib/sms";
 import { Subscribers } from "@/lib/subscribers";
 
 // Telnyx posts messaging events here (set as the messaging profile's webhook URL).
-// Public route: authenticity comes from the Ed25519 signature, not the site password.
+// Public route: authenticity comes from the Ed25519 signature, not a page password.
 export async function POST(request: Request): Promise<Response> {
   const body = await Sms.verifyWebhook(await request.text(), request.headers);
   if (body === null) {

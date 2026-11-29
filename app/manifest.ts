@@ -1,7 +1,8 @@
 import type { MetadataRoute } from "next";
 
 // Makes the site installable as an app, which iPhones require before they
-// allow push notifications. Must stay public (see proxy.ts).
+// allow push notifications. Browsers fetch it without cookies, so it must
+// not depend on who is signed in.
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",

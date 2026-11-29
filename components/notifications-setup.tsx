@@ -12,8 +12,10 @@ import {
 } from "@/components/use-push-subscription";
 
 export function NotificationsSetup({
+  slug,
   vapidPublicKey,
 }: {
+  slug: string;
   vapidPublicKey: string;
 }) {
   const device = useDevice();
@@ -53,13 +55,19 @@ export function NotificationsSetup({
         </Lead>
       );
     case "supported":
-      return <PushControls vapidPublicKey={vapidPublicKey} />;
+      return <PushControls slug={slug} vapidPublicKey={vapidPublicKey} />;
   }
 }
 
-function PushControls({ vapidPublicKey }: { vapidPublicKey: string }) {
+function PushControls({
+  slug,
+  vapidPublicKey,
+}: {
+  slug: string;
+  vapidPublicKey: string;
+}) {
   const { state, busy, awaitingAnswer, notice, turnOn, turnOff, test } =
-    usePushSubscription(vapidPublicKey, "page");
+    usePushSubscription(slug, vapidPublicKey, "page");
 
   return (
     <section className="flex max-w-md flex-col gap-6">
@@ -87,8 +95,8 @@ function PushControls({ vapidPublicKey }: { vapidPublicKey: string }) {
       {state.kind === "denied" && (
         <Lead>
           Notifications are blocked for this site. To allow them, open your
-          browser or phone settings, find notifications for bedside.news (or
-          the John app), and switch them on. Then reload this page.
+          browser or phone settings, find notifications for bedside.news (or the
+          John app), and switch them on. Then reload this page.
         </Lead>
       )}
 
@@ -152,9 +160,8 @@ function OpenInSafari() {
         size="lg"
         className="h-10 gap-2 self-start rounded-full px-4 active:scale-[0.97] has-data-[icon=inline-start]:pl-3.5"
         onClick={async () => {
-          await navigator.clipboard.writeText(
-            "https://bedside.news/notifications",
-          );
+          // This page's own address, so Safari opens the same page.
+          await navigator.clipboard.writeText(window.location.href);
           setCopied(true);
         }}
       >
