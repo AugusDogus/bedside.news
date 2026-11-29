@@ -12,6 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PIN_LIMITS } from "@/lib/pin-input";
+import { PostTime } from "@/lib/post-time";
 
 export type PinDraft = {
   title: string;
@@ -24,23 +25,19 @@ export type PostOption = { id: number; title: string; createdAt: string };
 
 const initialState: PinFormState = { status: "idle" };
 
-// Same fixed timezone as the timeline, so server and browser render alike.
-const dateFormat = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  timeZone: "America/Chicago",
-});
-
 const textButton =
   "mt-1 text-sage-deep/70 underline decoration-1 underline-offset-[0.2em] transition-colors hover:text-sage-deep";
 
 // For posters: edits the pinned card, or pins one when there's none.
 export function PinEditor({
   slug,
+  timeZone,
   pin,
   posts,
 }: {
   slug: string;
+  // The page's, so post dates match the timeline.
+  timeZone: string;
   pin: PinDraft | null;
   posts: PostOption[];
 }) {
@@ -165,7 +162,8 @@ export function PinEditor({
                 <option value="">None</option>
                 {posts.map((post) => (
                   <option key={post.id} value={post.id}>
-                    {dateFormat.format(new Date(post.createdAt))}: {post.title}
+                    {PostTime.inZone(timeZone).short(new Date(post.createdAt))}:{" "}
+                    {post.title}
                   </option>
                 ))}
               </select>

@@ -3,32 +3,15 @@
 import { useState } from "react";
 import type { PhotoMeta } from "@/lib/photo-input";
 import { PostBody } from "@/lib/post-body";
+import { PostTime } from "@/lib/post-time";
 import type { PostWithPhotos } from "@/lib/posts";
 
 type Order = "newest" | "oldest";
 
-// Times are shown in one fixed timezone so the server-rendered page matches
-// what the browser renders, with no blank dates while the page loads.
-const TIME_ZONE = "America/Chicago";
-
-const dateFormat = new Intl.DateTimeFormat("en-US", {
-  month: "short",
-  day: "numeric",
-  year: "numeric",
-  timeZone: TIME_ZONE,
-});
-
-const timeFormat = new Intl.DateTimeFormat("en-US", {
-  hour: "numeric",
-  minute: "2-digit",
-  timeZone: TIME_ZONE,
-  timeZoneName: "short",
-});
-
-function PostDate({ date }: { date: Date }) {
+function PostDate({ date, timeZone }: { date: Date; timeZone: string }) {
   return (
     <time dateTime={date.toISOString()}>
-      {dateFormat.format(date)} · {timeFormat.format(date)}
+      {PostTime.inZone(timeZone).full(date)}
     </time>
   );
 }
@@ -84,7 +67,15 @@ function PostPhotos({ photos, title }: { photos: PhotoMeta[]; title: string }) {
   );
 }
 
-export function Timeline({ posts }: { posts: PostWithPhotos[] }) {
+// Times show in the page's time zone (a page setting), so the server render
+// matches every browser and readers all see the same times.
+export function Timeline({
+  posts,
+  timeZone,
+}: {
+  posts: PostWithPhotos[];
+  timeZone: string;
+}) {
   const [order, setOrder] = useState<Order>("newest");
   const ordered = order === "newest" ? posts : [...posts].reverse();
 
@@ -133,7 +124,7 @@ export function Timeline({ posts }: { posts: PostWithPhotos[] }) {
               />
               <article>
                 <p className="text-sm leading-6 font-semibold text-muted-foreground">
-                  <PostDate date={post.createdAt} />
+                  <PostDate date={post.createdAt} timeZone={timeZone} />
                 </p>
                 <h2 className="mt-3 font-serif text-[1.75rem] leading-[1.15] font-medium text-balance md:text-[1.9rem]">
                   {post.title}

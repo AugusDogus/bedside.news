@@ -104,7 +104,7 @@ function HeaderAction({ page, viewer }: { page: Page; viewer: Viewer }) {
 
 async function Updates({ page }: { page: Page }) {
   const posts = await Posts.listNewestFirst(page.id);
-  return <Timeline posts={posts} />;
+  return <Timeline posts={posts} timeZone={page.timeZone} />;
 }
 
 async function Pinned({ page, viewer }: { page: Page; viewer: Viewer }) {
@@ -113,7 +113,7 @@ async function Pinned({ page, viewer }: { page: Page; viewer: Viewer }) {
     Posts.listNewestFirst(page.id),
   ]);
   const editor = Viewer.canPost(viewer) ? (
-    <PinEditorFor slug={page.slug} pin={pin} posts={posts} />
+    <PinEditorFor page={page} pin={pin} posts={posts} />
   ) : null;
   if (pin === null) return editor;
   const readMorePostId =
@@ -126,17 +126,18 @@ async function Pinned({ page, viewer }: { page: Page; viewer: Viewer }) {
 }
 
 function PinEditorFor({
-  slug,
+  page,
   pin,
   posts,
 }: {
-  slug: string;
+  page: Page;
   pin: Pin | null;
   posts: Post[];
 }) {
   return (
     <PinEditor
-      slug={slug}
+      slug={page.slug}
+      timeZone={page.timeZone}
       pin={
         pin && {
           title: pin.title,
