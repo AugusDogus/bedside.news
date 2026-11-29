@@ -70,7 +70,7 @@ export default function PrivacyPage() {
       <p>
         We rely on these providers to run the service, and they handle data only
         for that purpose: Vercel (hosting and analytics), Turso (database),
-        Telnyx (delivering texts), Resend (delivering email), Google (if you
+        Telnyx (delivering texts), Nightmail (delivering email), Google (if you
         sign in with Google), and your browser&apos;s push service (delivering
         notifications, which include the page&apos;s title and the update&apos;s
         title).

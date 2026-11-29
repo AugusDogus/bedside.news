@@ -29,7 +29,7 @@ Run `bun test`, `bunx tsc --noEmit` and `bun run lint` before pushing.
 
 ## Email (optional)
 
-Set `RESEND_API_KEY` and `EMAIL_FROM` to send sign-in links and invitation emails through [Resend](https://resend.com). Without them, those options stay hidden and invitations are shared as links.
+Set `NIGHTMAIL_API_KEY` (a Send key) and `EMAIL_FROM` (e.g. `hello@bedside.news`) to send sign-in links and invitation emails through [Nightmail](https://nightmail.dev). The sender's domain must be verified in the Nightmail workspace. Without them, those options stay hidden and invitations are shared as links.
 
 ## Posts API
 
