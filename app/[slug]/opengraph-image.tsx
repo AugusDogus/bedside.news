@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { PAGE_BACKGROUND, PageColor } from "@/lib/page-color";
 import { Pages } from "@/lib/pages";
 
 // A page's link preview card. Shown to anyone a link is sent to, so it carries
@@ -19,6 +20,7 @@ export default async function Image({
 }) {
   const page = await Pages.find((await params).slug);
   const title = page?.title ?? "Bedside News";
+  const accent = PageColor.spec(page?.color ?? PageColor.default).light;
   return new ImageResponse(
     <div
       style={{
@@ -29,12 +31,12 @@ export default async function Image({
         alignItems: "center",
         justifyContent: "center",
         padding: "0 120px",
-        background: "#f7f7f4",
-        color: "#161816",
+        background: PAGE_BACKGROUND.light,
+        color: "#1b1a18",
         fontFamily: "Newsreader",
       }}
     >
-      {/* The Home Screen app icon: Lucide "hospital" (ISC license) on sage */}
+      {/* The Home Screen app icon: Lucide "hospital" (ISC license) on the accent color */}
       <div
         style={{
           display: "flex",
@@ -43,7 +45,7 @@ export default async function Image({
           width: 168,
           height: 168,
           borderRadius: 38,
-          background: "#3d5841",
+          background: accent.deep,
         }}
       >
         <svg
@@ -51,7 +53,7 @@ export default async function Image({
           height="96"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="#f7f7f4"
+          stroke={PAGE_BACKGROUND.light}
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"

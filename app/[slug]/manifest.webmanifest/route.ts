@@ -1,4 +1,6 @@
 import type { MetadataRoute } from "next";
+import { AppIcon } from "@/lib/app-icon";
+import { PAGE_BACKGROUND, PageColor } from "@/lib/page-color";
 import { Pages } from "@/lib/pages";
 
 // Makes a page installable as its own Home Screen app, which iPhones require
@@ -21,28 +23,10 @@ export async function GET(
     start_url: root,
     scope: root,
     display: "standalone",
-    background_color: "#f7f7f4",
-    theme_color: "#f7f7f4",
-    icons: [
-      {
-        src: "/icons/icon-192.png",
-        sizes: "192x192",
-        type: "image/png",
-        purpose: "any",
-      },
-      {
-        src: "/icons/icon-512.png",
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "any",
-      },
-      {
-        src: "/icons/icon-maskable-512.png",
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "maskable",
-      },
-    ],
+    background_color: PAGE_BACKGROUND.light,
+    // The browser's bar around the installed app takes the page's color.
+    theme_color: PageColor.spec(page.color).light.deep,
+    icons: AppIcon.manifestIcons(root),
   };
   return Response.json(manifest, {
     headers: { "Content-Type": "application/manifest+json" },

@@ -1,10 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
+import { ColorPicker } from "@/components/color-picker";
 import { TimeZoneSelect } from "@/components/time-zone-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageColor } from "@/lib/page-color";
 import { createPage, type CreatePageState } from "./actions";
 
 const initialState: CreatePageState = { status: "idle" };
@@ -61,6 +63,12 @@ export function NewPageForm() {
           invalid={error?.field === "timeZone"}
         />
       </div>
+
+      <ColorPicker
+        key={error?.values.color}
+        defaultValue={PageColor.parse(error?.values.color) ?? PageColor.default}
+        invalid={error?.field === "color"}
+      />
 
       {error && (
         <p role="alert" className="text-sm text-destructive">

@@ -26,6 +26,7 @@ export async function generateMetadata({
     // Home Screen app name on iPhone, and the installable app for this page.
     appleWebApp: { capable: true, title: page.name, statusBarStyle: "default" },
     manifest: `/${page.slug}/manifest.webmanifest`,
+    icons: { apple: `/${page.slug}/app-icon/apple` },
   };
 }
 

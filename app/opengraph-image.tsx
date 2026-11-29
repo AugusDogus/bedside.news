@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { PAGE_BACKGROUND, PageColor } from "@/lib/page-color";
 
 // The product's link preview card. Page links get their own (app/[slug]).
 // Centered so iOS, which crops the middle square for share-sheet thumbnails, still shows it whole.
@@ -11,6 +12,7 @@ export const contentType = "image/png";
 const newsreader = readFile(join(process.cwd(), "assets/newsreader-500.ttf"));
 
 export default async function Image() {
+  const accent = PageColor.spec(PageColor.default).light;
   return new ImageResponse(
     <div
       style={{
@@ -21,12 +23,12 @@ export default async function Image() {
         alignItems: "center",
         justifyContent: "center",
         padding: "0 120px",
-        background: "#f7f7f4",
-        color: "#161816",
+        background: PAGE_BACKGROUND.light,
+        color: "#1b1a18",
         fontFamily: "Newsreader",
       }}
     >
-      {/* The Home Screen app icon: Lucide "hospital" (ISC license) on sage */}
+      {/* The Home Screen app icon: Lucide "hospital" (ISC license) on the accent color */}
       <div
         style={{
           display: "flex",
@@ -35,7 +37,7 @@ export default async function Image() {
           width: 168,
           height: 168,
           borderRadius: 38,
-          background: "#3d5841",
+          background: accent.deep,
         }}
       >
         <svg
@@ -43,7 +45,7 @@ export default async function Image() {
           height="96"
           viewBox="0 0 24 24"
           fill="none"
-          stroke="#f7f7f4"
+          stroke={PAGE_BACKGROUND.light}
           strokeWidth="2"
           strokeLinecap="round"
           strokeLinejoin="round"
@@ -66,7 +68,7 @@ export default async function Image() {
         }}
       >
         <span>Bedside News</span>
-        <span style={{ color: "#6f8f72", fontSize: 44, marginTop: 16 }}>
+        <span style={{ color: accent.deep, fontSize: 44, marginTop: 16 }}>
           Updates on someone you love, in one place
         </span>
       </div>

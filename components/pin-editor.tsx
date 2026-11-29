@@ -26,7 +26,7 @@ export type PostOption = { id: number; title: string; createdAt: string };
 const initialState: PinFormState = { status: "idle" };
 
 const textButton =
-  "mt-1 text-sage-deep/70 underline decoration-1 underline-offset-[0.2em] transition-colors hover:text-sage-deep";
+  "mt-1 text-tint-deep/70 underline decoration-1 underline-offset-[0.2em] transition-colors hover:text-tint-deep";
 
 // For posters: edits the pinned card, or pins one when there's none.
 export function PinEditor({

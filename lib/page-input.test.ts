@@ -23,8 +23,16 @@ describe("PageInput.fromForm", () => {
         title: "John's Health Updates",
         viewerPassword: "Doe",
         timeZone: "America/Chicago",
+        color: "blue",
       },
     });
+  });
+
+  test("keeps a picked color and rejects one that isn't offered", () => {
+    const picked = PageInput.fromForm(form({ ...valid, color: "plum" }));
+    expect(picked.ok && picked.value.color).toBe("plum");
+    const unknown = PageInput.fromForm(form({ ...valid, color: "green" }));
+    expect(unknown.ok ? null : unknown.error.field).toBe("color");
   });
 
   test("keeps a custom title", () => {

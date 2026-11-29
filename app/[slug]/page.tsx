@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { NotifyLink } from "@/components/notify-link";
+import { PageTheme } from "@/components/page-theme";
 import { PostComposer } from "@/components/post-composer";
 import { PinEditor } from "@/components/pin-editor";
 import { PinnedCard } from "@/components/pinned-card";
@@ -16,7 +17,7 @@ import { ReturnPath } from "@/lib/return-path";
 import { Viewer } from "@/lib/viewer";
 
 const heroLink =
-  "text-left text-[0.95rem] text-sage-deep/70 underline decoration-1 underline-offset-[0.2em] transition-colors hover:text-sage-deep";
+  "text-left text-[0.95rem] text-tint-deep/70 underline decoration-1 underline-offset-[0.2em] transition-colors hover:text-tint-deep";
 
 // The address and who's viewing are only known per request, so the page
 // renders behind a boundary. Its settings, posts and pin are cached.
@@ -37,7 +38,7 @@ async function PageView({ rawSlug }: { rawSlug: string }) {
   const vapidPublicKey = Push.publicKey();
 
   return (
-    <>
+    <PageTheme color={page.color}>
       <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between gap-4 px-6">
         <Wordmark title={page.title} />
         <HeaderAction page={page} viewer={viewer} />
@@ -45,7 +46,7 @@ async function PageView({ rawSlug }: { rawSlug: string }) {
 
       <section className="mx-auto w-full max-w-6xl px-6 pt-20 pb-20 md:pt-32 md:pb-28">
         <h1 className="font-serif text-[clamp(2.75rem,7vw,5.25rem)] leading-[0.98] font-medium text-balance">
-          How <span className="text-sage">{page.name}</span> is doing.
+          How <span className="text-tint">{page.name}</span> is doing.
         </h1>
         <div className="mt-6 flex flex-col items-start gap-2">
           {vapidPublicKey !== null && (
@@ -69,7 +70,7 @@ async function PageView({ rawSlug }: { rawSlug: string }) {
           <Updates page={page} />
         </div>
       </section>
-    </>
+    </PageTheme>
   );
 }
 

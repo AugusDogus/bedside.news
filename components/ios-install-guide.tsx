@@ -223,7 +223,7 @@ function Walkthrough({ legacy }: { legacy: boolean }) {
             <button
               type="button"
               onClick={() => setAutoplay(true)}
-              className="text-sm text-sage-deep/70 underline underline-offset-[0.2em] hover:text-sage-deep"
+              className="text-sm text-tint-deep/70 underline underline-offset-[0.2em] hover:text-tint-deep"
             >
               Play animation
             </button>
@@ -277,11 +277,11 @@ function Phone({
   return (
     <div
       aria-hidden
-      className="relative h-[460px] w-[224px] shrink-0 rounded-[2.6rem] bg-[#161816] p-[7px] shadow-[0_24px_48px_-24px_rgb(0_0_0/0.45)]"
+      className="relative h-[460px] w-[224px] shrink-0 rounded-[2.6rem] bg-[#1b1a18] p-[7px] shadow-[0_24px_48px_-24px_rgb(0_0_0/0.45)]"
     >
       <div
         ref={screenRef}
-        className="relative h-full w-full overflow-hidden rounded-[2.15rem] bg-[#f7f7f4] text-[#161816] select-none"
+        className="relative h-full w-full overflow-hidden rounded-[2.15rem] bg-[#f8f7f4] text-[#1b1a18] select-none"
       >
         {/* Dynamic Island */}
         <div className="absolute top-2 left-1/2 z-40 h-[18px] w-[64px] -translate-x-1/2 rounded-full bg-black" />
@@ -306,7 +306,7 @@ function Phone({
         {ring && (
           <span
             key={stepKey}
-            className="tap-ring pointer-events-none absolute z-30 size-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-sage-deep bg-sage/25"
+            className="tap-ring pointer-events-none absolute z-30 size-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-tint-deep bg-tint/25"
             style={{ left: ring.left, top: ring.top }}
           />
         )}
@@ -347,18 +347,18 @@ function WebPage({ dimmed }: { dimmed: boolean }) {
     <div className="absolute inset-0 px-4 pt-12">
       <p className="font-serif text-[10px] font-medium">{page.title}</p>
       <p className="mt-6 font-serif text-[26px] leading-[1.02] font-medium">
-        How <span className="text-[#6f8f72]">{page.name}</span> is doing.
+        How <span className="text-tint-light">{page.name}</span> is doing.
       </p>
       <div className="mt-7 space-y-2">
-        <div className="h-1.5 w-16 rounded-full bg-[#d4d8cf]" />
-        <div className="h-2.5 w-36 rounded-full bg-[#c9cec4]" />
-        <div className="h-1.5 w-40 rounded-full bg-[#e2e5de]" />
-        <div className="h-1.5 w-32 rounded-full bg-[#e2e5de]" />
+        <div className="h-1.5 w-16 rounded-full bg-[#dedad2]" />
+        <div className="h-2.5 w-36 rounded-full bg-[#d0ccc3]" />
+        <div className="h-1.5 w-40 rounded-full bg-[#e8e5df]" />
+        <div className="h-1.5 w-32 rounded-full bg-[#e8e5df]" />
       </div>
       <div className="mt-6 space-y-2">
-        <div className="h-1.5 w-16 rounded-full bg-[#d4d8cf]" />
-        <div className="h-2.5 w-28 rounded-full bg-[#c9cec4]" />
-        <div className="h-1.5 w-40 rounded-full bg-[#e2e5de]" />
+        <div className="h-1.5 w-16 rounded-full bg-[#dedad2]" />
+        <div className="h-2.5 w-28 rounded-full bg-[#d0ccc3]" />
+        <div className="h-1.5 w-40 rounded-full bg-[#e8e5df]" />
       </div>
       <div
         className={cn(
@@ -461,7 +461,7 @@ function SheetHeader() {
   return (
     <>
       <div className="flex items-center gap-2 px-3 pt-3 pb-2.5">
-        <span className="flex size-8 items-center justify-center overflow-hidden rounded-lg bg-[#f7f7f4] px-0.5 text-center font-serif text-[5px] leading-tight shadow-sm">
+        <span className="flex size-8 items-center justify-center overflow-hidden rounded-lg bg-[#f8f7f4] px-0.5 text-center font-serif text-[5px] leading-tight shadow-sm">
           {page.title}
         </span>
         <span className="flex flex-col">
@@ -542,7 +542,7 @@ function ShareSheet26({ expanded }: { expanded: boolean }) {
           </div>
           <div
             data-tap="add-26"
-            className={cn(listRow, "bg-[#6f8f72]/12 font-medium")}
+            className={cn(listRow, "bg-tint-light/12 font-medium")}
           >
             <SquarePlus className="size-3" />
             Add to Home Screen
@@ -574,7 +574,7 @@ function ShareSheetLegacy() {
         ))}
         <div
           data-tap="add-legacy"
-          className="flex items-center justify-between bg-[#6f8f72]/12 px-3 py-[7px] font-medium"
+          className="flex items-center justify-between bg-tint-light/12 px-3 py-[7px] font-medium"
         >
           Add to Home Screen
           <SquarePlus className="size-3" />
@@ -632,7 +632,7 @@ function ConfirmScreen({ legacy }: { legacy: boolean }) {
 function HomeScreen() {
   const { name } = use(GuidePageContext);
   return (
-    <div className="absolute inset-0 bg-linear-to-b from-[#9cb89d] to-[#3d5841] px-5 pt-14">
+    <div className="absolute inset-0 bg-linear-to-b from-tint-light to-tint-light-deep px-5 pt-14">
       <div className="grid grid-cols-4 gap-x-3 gap-y-4">
         {Array.from({ length: 8 }, (_, i) =>
           i === 5 ? (
@@ -659,9 +659,12 @@ function HomeScreen() {
 function AppIcon({ className }: { className?: string }) {
   return (
     <span
-      className={cn("flex items-center justify-center bg-[#3d5841]", className)}
+      className={cn(
+        "flex items-center justify-center bg-tint-light-deep",
+        className,
+      )}
     >
-      <Hospital className="size-[58%] text-[#f7f7f4]" strokeWidth={2} />
+      <Hospital className="size-[58%] text-[#f8f7f4]" strokeWidth={2} />
     </span>
   );
 }

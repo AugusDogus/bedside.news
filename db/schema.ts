@@ -24,6 +24,8 @@ export const pages = sqliteTable("pages", {
   viewerPassword: text("viewer_password").notNull(),
   // IANA zone that post times are shown in, e.g. America/Chicago.
   timeZone: text("time_zone").notNull(),
+  // Accent color the owner picked, one of lib/page-color.ts.
+  color: text("color").notNull().default("blue"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
 });
 

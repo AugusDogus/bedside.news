@@ -1,10 +1,12 @@
 "use client";
 
 import { useActionState } from "react";
+import { ColorPicker } from "@/components/color-picker";
 import { TimeZoneSelect } from "@/components/time-zone-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PageColor } from "@/lib/page-color";
 import { PAGE_LIMITS } from "@/lib/page-input";
 import {
   saveSettings,
@@ -97,13 +99,20 @@ export function SettingsForm({
         </p>
       </div>
 
+      <ColorPicker
+        // Remounts after a failed save so the picked color stays selected.
+        key={values.color}
+        defaultValue={PageColor.parse(values.color) ?? PageColor.default}
+        invalid={error?.field === "color"}
+      />
+
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error.message}
         </p>
       )}
       {state.status === "saved" && (
-        <p role="status" className="text-sm text-sage-deep">
+        <p role="status" className="text-sm text-tint-deep">
           Saved.
           {state.passwordChanged &&
             " Readers will need the new password next time they visit."}

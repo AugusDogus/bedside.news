@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { PageTheme } from "@/components/page-theme";
 import { Wordmark } from "@/components/wordmark";
 import { PageRoute } from "@/lib/page-route";
 import { ReturnPath } from "@/lib/return-path";
@@ -23,14 +24,14 @@ export default function EnterPage({ params }: PageProps<"/[slug]/enter">) {
 async function Enter({ rawSlug }: { rawSlug: string }) {
   const page = await PageRoute.page(rawSlug);
   return (
-    <>
+    <PageTheme color={page.color}>
       <header className="mx-auto flex h-16 w-full max-w-6xl items-center px-6">
         <Wordmark title={page.title} />
       </header>
       <div className="flex flex-1 items-center justify-center px-6 pb-16">
         <div className="w-full max-w-sm">
           <h1 className="mb-8 font-serif text-4xl leading-tight font-medium text-balance">
-            Updates on <span className="text-sage">{page.name}</span>
+            Updates on <span className="text-tint">{page.name}</span>
           </h1>
           <EnterForm slug={page.slug} title={page.title} />
           <p className="mt-10 text-sm text-muted-foreground">
@@ -44,6 +45,6 @@ async function Enter({ rawSlug }: { rawSlug: string }) {
           </p>
         </div>
       </div>
-    </>
+    </PageTheme>
   );
 }

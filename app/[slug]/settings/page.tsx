@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
+import { PageTheme } from "@/components/page-theme";
 import { Account } from "@/lib/account";
 import { ApiKeys } from "@/lib/api-keys";
 import { Members } from "@/lib/members";
@@ -37,7 +38,7 @@ async function Settings({ rawSlug }: { rawSlug: string }) {
   const viewer = await Viewer.of(page);
 
   return (
-    <>
+    <PageTheme color={page.color}>
       <PageHeader slug={page.slug} title={page.title} />
       <div className="mx-auto w-full max-w-md px-6 pt-12 pb-24 md:pt-20">
         <h1 className="mb-8 font-serif text-4xl leading-tight font-medium">
@@ -52,6 +53,7 @@ async function Settings({ rawSlug }: { rawSlug: string }) {
                 title: page.title,
                 viewerPassword: page.viewerPassword,
                 timeZone: page.timeZone,
+                color: page.color,
               }}
             />
             <section className="mt-16">
@@ -83,7 +85,7 @@ async function Settings({ rawSlug }: { rawSlug: string }) {
           </div>
         )}
       </div>
-    </>
+    </PageTheme>
   );
 }
 

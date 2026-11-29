@@ -36,13 +36,13 @@ export const metadata: Metadata = {
     description: DESCRIPTION,
   },
   // Home Screen icon on iPhone (iOS ignores the manifest's PNG icons).
-  icons: { apple: "/apple-touch-icon.png" },
+  icons: { apple: "/app-icon/apple" },
 };
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#f7f7f4" },
-    { media: "(prefers-color-scheme: dark)", color: "#1a1c1a" },
+    { media: "(prefers-color-scheme: light)", color: "#f8f7f4" },
+    { media: "(prefers-color-scheme: dark)", color: "#1b1a19" },
   ],
 };
 

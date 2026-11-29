@@ -11,7 +11,7 @@ export type CreatePageState =
       status: "error";
       message: string;
       field: PageInputField | null;
-      values: Record<"name" | "viewerPassword" | "timeZone", string>;
+      values: Record<"name" | "viewerPassword" | "timeZone" | "color", string>;
     };
 
 export async function createPage(
@@ -23,6 +23,7 @@ export async function createPage(
     name: String(formData.get("name") ?? ""),
     viewerPassword: String(formData.get("viewerPassword") ?? ""),
     timeZone: String(formData.get("timeZone") ?? ""),
+    color: String(formData.get("color") ?? ""),
   };
 
   const parsed = PageInput.fromForm(formData);

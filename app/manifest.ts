@@ -1,4 +1,6 @@
 import type { MetadataRoute } from "next";
+import { AppIcon } from "@/lib/app-icon";
+import { PAGE_BACKGROUND } from "@/lib/page-color";
 
 // The product's own manifest. Each page has its own, so it installs as an
 // app for that person (app/[slug]/manifest.webmanifest).
@@ -11,27 +13,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     scope: "/",
     display: "standalone",
-    background_color: "#f7f7f4",
-    theme_color: "#f7f7f4",
-    icons: [
-      {
-        src: "/icons/icon-192.png",
-        sizes: "192x192",
-        type: "image/png",
-        purpose: "any",
-      },
-      {
-        src: "/icons/icon-512.png",
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "any",
-      },
-      {
-        src: "/icons/icon-maskable-512.png",
-        sizes: "512x512",
-        type: "image/png",
-        purpose: "maskable",
-      },
-    ],
+    background_color: PAGE_BACKGROUND.light,
+    theme_color: PAGE_BACKGROUND.light,
+    icons: AppIcon.manifestIcons(""),
   };
 }

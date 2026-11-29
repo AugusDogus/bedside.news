@@ -13,6 +13,7 @@ const RESERVED = new Set([
   "admin",
   "api",
   "app",
+  "app-icon",
   "apple-touch-icon.png",
   "blog",
   "dashboard",

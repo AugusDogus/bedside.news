@@ -26,7 +26,7 @@ export function PinnedCard({
           href={pin.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-medium outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-sage-deep"
+          className="font-medium outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-tint-deep"
         >
           {pin.title}
         </a>
@@ -37,7 +37,7 @@ export function PinnedCard({
           {readMorePostId !== null && (
             <a
               href={`#post-${readMorePostId}`}
-              className="mt-1 text-sage-deep/70 underline decoration-1 underline-offset-[0.2em] transition-colors hover:text-sage-deep"
+              className="mt-1 text-tint-deep/70 underline decoration-1 underline-offset-[0.2em] transition-colors hover:text-tint-deep"
             >
               Read more
             </a>
@@ -45,7 +45,7 @@ export function PinnedCard({
           {editor}
         </div>
       </div>
-      <ArrowUpRight className="size-5 shrink-0 text-sage-deep/60 transition-colors group-hover:text-sage-deep" />
+      <ArrowUpRight className="size-5 shrink-0 text-tint-deep/60 transition-colors group-hover:text-tint-deep" />
     </div>
   );
 }

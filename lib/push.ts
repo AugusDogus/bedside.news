@@ -6,7 +6,7 @@ import { pushSubscriptions } from "@/db/schema";
 import type { PushSubscriptionInput } from "@/lib/push-subscription";
 
 // Shape of every push payload. public/sw.js reads these fields.
-type PushPayload = { title: string; body: string; url: string };
+type PushPayload = { title: string; body: string; url: string; icon: string };
 
 // The page a notification is about.
 type PushPage = { id: string; slug: string; title: string };
@@ -124,6 +124,7 @@ async function notifyNewUpdate(
     title: page.title,
     body: postTitle.trim(),
     url: `/${page.slug}`,
+    icon: `/${page.slug}/app-icon/192`,
   };
   const results = await Promise.all(
     rows.map((row) =>
@@ -157,6 +158,7 @@ function sendTest(
     title: page.title,
     body: "Notifications are working. You'll get one like this when there's a new update.",
     url: `/${page.slug}`,
+    icon: `/${page.slug}/app-icon/192`,
   });
 }
 

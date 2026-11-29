@@ -63,9 +63,18 @@ async function PageList() {
         <li key={page.id}>
           <Link
             href={`/${page.slug}`}
-            className="flex items-baseline justify-between gap-4 py-4 transition-colors hover:text-sage-deep"
+            className="flex items-baseline justify-between gap-4 py-4 transition-colors hover:text-tint-deep"
           >
-            <span className="font-serif text-xl font-medium">{page.title}</span>
+            <span className="flex items-baseline gap-3">
+              <span
+                aria-hidden
+                data-page-color={page.color}
+                className="size-2.5 shrink-0 self-center rounded-full bg-tint"
+              />
+              <span className="font-serif text-xl font-medium">
+                {page.title}
+              </span>
+            </span>
             <span className="shrink-0 text-sm text-muted-foreground">
               bedside.news/{page.slug} · {ROLE_LABELS[page.role]}
             </span>

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { NotificationsSetup } from "@/components/notifications-setup";
 import { PageHeader } from "@/components/page-header";
+import { PageTheme } from "@/components/page-theme";
 import { Device } from "@/lib/device";
 import { PageRoute } from "@/lib/page-route";
 import { Push } from "@/lib/push";
@@ -27,7 +28,7 @@ async function Notifications({ rawSlug }: { rawSlug: string }) {
   const { page } = await PageRoute.readable(rawSlug);
   const vapidPublicKey = Push.publicKey();
   return (
-    <>
+    <PageTheme color={page.color}>
       <PageHeader slug={page.slug} title={page.title} />
       {process.env.NODE_ENV === "development" && <DevPreviewBar />}
       <div className="mx-auto w-full max-w-3xl px-6 pt-12 pb-24 md:pt-20">
@@ -50,7 +51,7 @@ async function Notifications({ rawSlug }: { rawSlug: string }) {
           />
         )}
       </div>
-    </>
+    </PageTheme>
   );
 }
 

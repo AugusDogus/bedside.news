@@ -26,7 +26,7 @@ function PostBodyText({ body }: { body: string }) {
         href={segment.href}
         target="_blank"
         rel="noopener noreferrer"
-        className="text-sage-deep underline decoration-1 underline-offset-[0.2em] transition-colors hover:text-foreground"
+        className="text-tint-deep underline decoration-1 underline-offset-[0.2em] transition-colors hover:text-foreground"
       >
         {segment.text}
       </a>
@@ -47,7 +47,7 @@ function PostPhotos({ photos, title }: { photos: PhotoMeta[]; title: string }) {
           href={`/photos/${photo.id}`}
           target="_blank"
           rel="noopener"
-          className="block overflow-hidden rounded-2xl bg-surface outline-offset-4 focus-visible:outline-2 focus-visible:outline-sage-deep"
+          className="block overflow-hidden rounded-2xl bg-surface outline-offset-4 focus-visible:outline-2 focus-visible:outline-tint-deep"
         >
           {/* eslint-disable-next-line @next/next/no-img-element -- see PostPhotos */}
           <img
@@ -94,7 +94,7 @@ export function Timeline({
           <button
             type="button"
             onClick={() => setOrder(order === "newest" ? "oldest" : "newest")}
-            className="text-[0.85rem] font-medium text-sage-deep/60 underline decoration-1 underline-offset-[0.2em] transition-colors hover:text-sage-deep focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sage-deep"
+            className="text-[0.85rem] font-medium text-tint-deep/60 underline decoration-1 underline-offset-[0.2em] transition-colors hover:text-tint-deep focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tint-deep"
           >
             {order === "newest" ? "Oldest first" : "Newest first"}
           </button>
@@ -116,7 +116,7 @@ export function Timeline({
             >
               <span
                 aria-hidden
-                className="absolute top-[0.375rem] left-0 size-3 rounded-full bg-sage shadow-[0_0_0_5px_color-mix(in_srgb,var(--sage)_16%,transparent)] md:group-odd:left-auto md:group-odd:-right-[calc(3rem+6px)] md:group-even:-left-[calc(3rem+6px)]"
+                className="absolute top-[0.375rem] left-0 size-3 rounded-full bg-tint shadow-[0_0_0_5px_color-mix(in_srgb,var(--tint)_16%,transparent)] md:group-odd:left-auto md:group-odd:-right-[calc(3rem+6px)] md:group-even:-left-[calc(3rem+6px)]"
               />
               <span
                 aria-hidden

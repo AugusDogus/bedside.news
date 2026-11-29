@@ -1,6 +1,8 @@
 // Validates the settings someone enters for a page, from the create and
 // settings forms. Pure, so it can be tested without a database.
 
+import { PageColor } from "@/lib/page-color";
+
 export const PAGE_LIMITS = {
   name: 60,
   title: 80,
@@ -14,6 +16,7 @@ export type PageSettingsInput = {
   title: string;
   viewerPassword: string;
   timeZone: string;
+  color: PageColor;
 };
 
 export type PageInputField = keyof PageSettingsInput;
@@ -45,6 +48,9 @@ function fromForm(form: FormData): Result<PageSettingsInput> {
   const title = text(form, "title") || defaultTitle(name);
   const viewerPassword = text(form, "viewerPassword");
   const timeZone = text(form, "timeZone");
+  // Forms without a color picker get the default.
+  const rawColor = text(form, "color");
+  const color = rawColor === "" ? PageColor.default : PageColor.parse(rawColor);
 
   if (name === "") {
     return fail("name", "Enter the name of the person this page is about.");
@@ -76,7 +82,13 @@ function fromForm(form: FormData): Result<PageSettingsInput> {
   if (!isTimeZone(timeZone)) {
     return fail("timeZone", "Pick the time zone to show post times in.");
   }
-  return { ok: true, value: { name, title, viewerPassword, timeZone } };
+  if (color === null) {
+    return fail("color", "Pick one of the colors shown.");
+  }
+  return {
+    ok: true,
+    value: { name, title, viewerPassword, timeZone, color },
+  };
 }
 
 function fail(field: PageInputField, message: string): Result<never> {

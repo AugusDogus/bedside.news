@@ -27,6 +27,7 @@ export async function saveSettings(
     title: String(formData.get("title") ?? ""),
     viewerPassword: String(formData.get("viewerPassword") ?? ""),
     timeZone: String(formData.get("timeZone") ?? ""),
+    color: String(formData.get("color") ?? ""),
   };
   const page = await Pages.find(slug);
   if (page === null) {

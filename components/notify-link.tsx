@@ -60,7 +60,7 @@ function InPlaceNotify({
     return (
       <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[0.95rem] text-ink-soft">
         <span className="flex items-center gap-1.5">
-          <Check className="size-4 text-sage-deep" strokeWidth={2.5} />
+          <Check className="size-4 text-tint-deep" strokeWidth={2.5} />
           Notifications are on for this device
         </span>
         <Link href={`/${slug}/notifications`} className={linkClassName}>

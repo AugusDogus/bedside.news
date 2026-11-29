@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { EmailLinkButton } from "@/components/email-link-button";
 import { PageHeader } from "@/components/page-header";
+import { PageTheme } from "@/components/page-theme";
 import { EmailLink } from "@/lib/email-link";
 import { PageRoute } from "@/lib/page-route";
 import { unsubscribe } from "./actions";
@@ -37,7 +38,7 @@ async function Unsubscribe({
   const page = await PageRoute.page(rawSlug);
   const link = EmailLink.parse(email, token);
   return (
-    <>
+    <PageTheme color={page.color}>
       <PageHeader slug={page.slug} title={page.title} />
       <div className="mx-auto w-full max-w-md px-6 pt-16 pb-24 md:pt-24">
         <h1 className="mb-6 font-serif text-4xl leading-tight font-medium text-balance">
@@ -64,6 +65,6 @@ async function Unsubscribe({
           </>
         )}
       </div>
-    </>
+    </PageTheme>
   );
 }

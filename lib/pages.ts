@@ -15,6 +15,7 @@ import {
   subscribers,
 } from "@/db/schema";
 import { auth } from "@/lib/auth";
+import { PageColor } from "@/lib/page-color";
 import type { PageSettingsInput } from "@/lib/page-input";
 import { PageRole } from "@/lib/page-role";
 import { Slug } from "@/lib/slug";
@@ -28,11 +29,15 @@ export type Page = {
   title: string;
   viewerPassword: string;
   timeZone: string;
+  color: PageColor;
 };
 
 export type { PageRole };
 
-export type PageSummary = Pick<Page, "id" | "slug" | "name" | "title"> & {
+export type PageSummary = Pick<
+  Page,
+  "id" | "slug" | "name" | "title" | "color"
+> & {
   role: PageRole;
 };
 
@@ -43,10 +48,16 @@ const columns = {
   title: pages.title,
   viewerPassword: pages.viewerPassword,
   timeZone: pages.timeZone,
+  color: pages.color,
 };
 
+// A stored color the app no longer offers shows as the default.
+function storedColor(value: string): PageColor {
+  return PageColor.parse(value) ?? PageColor.default;
+}
+
 function toPage(row: { [K in keyof typeof columns]: string }): Page {
-  return { ...row, slug: row.slug as Slug };
+  return { ...row, slug: row.slug as Slug, color: storedColor(row.color) };
 }
 
 // Cache tag for one page's settings. Expire it after changing them.
@@ -98,6 +109,7 @@ async function listForUser(userId: string): Promise<PageSummary[]> {
       slug: organization.slug,
       name: organization.name,
       title: pages.title,
+      color: pages.color,
       role: member.role,
     })
     .from(member)
@@ -108,6 +120,7 @@ async function listForUser(userId: string): Promise<PageSummary[]> {
   return rows.map((row) => ({
     ...row,
     slug: row.slug as Slug,
+    color: storedColor(row.color),
     role: PageRole.parse(row.role),
   }));
 }
@@ -147,6 +160,7 @@ async function updateSettings(
         title: input.title,
         viewerPassword: input.viewerPassword,
         timeZone: input.timeZone,
+        color: input.color,
       })
       .where(eq(pages.id, pageId));
   });
@@ -207,6 +221,7 @@ async function create(
       title: input.title,
       viewerPassword: input.viewerPassword,
       timeZone: input.timeZone,
+      color: input.color,
       createdAt: new Date(),
     });
   } catch (error) {
@@ -225,6 +240,7 @@ async function create(
       title: input.title,
       viewerPassword: input.viewerPassword,
       timeZone: input.timeZone,
+      color: input.color,
     },
   };
 }

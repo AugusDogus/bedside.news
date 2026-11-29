@@ -6,12 +6,13 @@ self.addEventListener("activate", (event) =>
   event.waitUntil(self.clients.claim()),
 );
 
-// Payload shape comes from lib/push.ts: { title, body, url }.
+// Payload shape comes from lib/push.ts: { title, body, url, icon }.
 self.addEventListener("push", (event) => {
   let data = {
     title: "Bedside News",
     body: "There's a new update.",
     url: "/",
+    icon: "/app-icon/192",
   };
   try {
     data = { ...data, ...event.data.json() };
@@ -21,7 +22,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,
-      icon: "/icons/icon-192.png",
+      icon: data.icon,
       badge: "/icons/badge-96.png",
       data: { url: data.url },
       // Replace an older unread notification from the same page rather than
