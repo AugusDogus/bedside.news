@@ -127,6 +127,28 @@ async function freeSlug(name: string): Promise<Slug> {
   throw new Error("unreachable: Slug.candidates is infinite");
 }
 
+// Saves new settings. The address (slug) stays the same, so shared links
+// keep working.
+async function updateSettings(
+  pageId: string,
+  input: PageSettingsInput,
+): Promise<void> {
+  await db.transaction(async (tx) => {
+    await tx
+      .update(organization)
+      .set({ name: input.name })
+      .where(eq(organization.id, pageId));
+    await tx
+      .update(pages)
+      .set({
+        title: input.title,
+        viewerPassword: input.viewerPassword,
+        timeZone: input.timeZone,
+      })
+      .where(eq(pages.id, pageId));
+  });
+}
+
 export type CreatePageResult =
   { ok: true; page: Page } | { ok: false; detail: string };
 
@@ -186,4 +208,5 @@ export const Pages = {
   roleOf,
   listForUser,
   create,
+  updateSettings,
 } as const;

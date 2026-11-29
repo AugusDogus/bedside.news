@@ -73,19 +73,29 @@ async function PageView({ rawSlug }: { rawSlug: string }) {
   );
 }
 
+const headerLink =
+  "shrink-0 text-sm text-muted-foreground transition-colors hover:text-foreground";
+
 function HeaderAction({ page, viewer }: { page: Page; viewer: Viewer }) {
   if (Viewer.canPost(viewer)) {
     return (
-      <PostComposer
-        slug={page.slug}
-        canNotify={Push.isEnabled() || Sms.isEnabled()}
-      />
+      <div className="flex items-center gap-4">
+        {Viewer.canManage(viewer) && (
+          <Link href={`/${page.slug}/settings`} className={headerLink}>
+            Settings
+          </Link>
+        )}
+        <PostComposer
+          slug={page.slug}
+          canNotify={Push.isEnabled() || Sms.isEnabled()}
+        />
+      </div>
     );
   }
   return (
     <Link
       href={ReturnPath.signInHref("/login", `/${page.slug}`)}
-      className="shrink-0 text-sm text-muted-foreground transition-colors hover:text-foreground"
+      className={headerLink}
     >
       Post an update
     </Link>
