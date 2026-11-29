@@ -19,6 +19,8 @@ import {
   X,
 } from "lucide-react";
 import {
+  createContext,
+  use,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -26,6 +28,20 @@ import {
   type ReactNode,
 } from "react";
 import { cn } from "@/lib/utils";
+
+// The page being installed, as the walkthrough shows it.
+export type GuidePage = {
+  name: string;
+  title: string;
+  // Shown in Safari's address bar, e.g. "bedside.news/john".
+  address: string;
+};
+
+const GuidePageContext = createContext<GuidePage>({
+  name: "",
+  title: "",
+  address: "",
+});
 
 // Animated walkthrough of adding the site to an iPhone Home Screen, drawn as a
 // phone mockup in HTML/CSS. Each step shows a scene and where to tap.
@@ -62,7 +78,7 @@ const STEPS_IOS_26: Step[] = [
   {
     scene: "home",
     tap: "icon",
-    title: "Open John from your Home Screen",
+    title: "Open {name} from your Home Screen",
     detail: "Enter the password once more, then turn on notifications.",
   },
 ];
@@ -84,7 +100,7 @@ const STEPS_LEGACY: Step[] = [
   {
     scene: "home",
     tap: "icon",
-    title: "Open John from your Home Screen",
+    title: "Open {name} from your Home Screen",
     detail: "Enter the password once more, then turn on notifications.",
   },
 ];
@@ -103,8 +119,26 @@ function usePrefersReducedMotion(): boolean {
   return reduced;
 }
 
-export function IosInstallGuide({ legacy = false }: { legacy?: boolean }) {
-  const steps = legacy ? STEPS_LEGACY : STEPS_IOS_26;
+export function IosInstallGuide({
+  legacy = false,
+  page,
+}: {
+  legacy?: boolean;
+  page: GuidePage;
+}) {
+  return (
+    <GuidePageContext value={page}>
+      <Walkthrough legacy={legacy} />
+    </GuidePageContext>
+  );
+}
+
+function Walkthrough({ legacy }: { legacy: boolean }) {
+  const page = use(GuidePageContext);
+  const steps = (legacy ? STEPS_LEGACY : STEPS_IOS_26).map((step) => ({
+    ...step,
+    title: step.title.replace("{name}", page.name),
+  }));
   const [index, setIndex] = useState(0);
   const [autoplay, setAutoplay] = useState(true);
   const reducedMotion = usePrefersReducedMotion();
@@ -308,13 +342,12 @@ function Layer({
 }
 
 function WebPage({ dimmed }: { dimmed: boolean }) {
+  const page = use(GuidePageContext);
   return (
     <div className="absolute inset-0 px-4 pt-12">
-      <p className="font-serif text-[10px] font-medium">
-        John&apos;s Health Updates
-      </p>
+      <p className="font-serif text-[10px] font-medium">{page.title}</p>
       <p className="mt-6 font-serif text-[26px] leading-[1.02] font-medium">
-        How <span className="text-[#6f8f72]">John</span> is doing.
+        How <span className="text-[#6f8f72]">{page.name}</span> is doing.
       </p>
       <div className="mt-7 space-y-2">
         <div className="h-1.5 w-16 rounded-full bg-[#d4d8cf]" />
@@ -340,11 +373,12 @@ function WebPage({ dimmed }: { dimmed: boolean }) {
 const glass = "bg-white/90 shadow-[0_2px_8px_rgb(0_0_0/0.12)]";
 
 function SafariBar({ legacy }: { legacy: boolean }) {
+  const { address } = use(GuidePageContext);
   if (legacy) {
     return (
       <div className="absolute inset-x-0 bottom-0 z-10 border-t border-black/5 bg-[#f2f2f2]/95 px-3 pt-2 pb-5">
         <div className="mx-auto mb-2 flex h-7 items-center justify-center rounded-lg bg-white text-[10px] text-black/70">
-          bedside.news
+          {address}
         </div>
         <div className="flex justify-between px-1 text-[#0a84ff]">
           <ChevronLeft className="size-4" />
@@ -374,7 +408,7 @@ function SafariBar({ legacy }: { legacy: boolean }) {
           glass,
         )}
       >
-        bedside.news
+        {address}
       </span>
       <span
         data-tap="more"
@@ -423,19 +457,16 @@ function SafariMenu() {
 }
 
 function SheetHeader() {
+  const page = use(GuidePageContext);
   return (
     <>
       <div className="flex items-center gap-2 px-3 pt-3 pb-2.5">
-        <span className="flex size-8 items-center justify-center rounded-lg bg-[#f7f7f4] font-serif text-[5px] leading-tight shadow-sm">
-          John&apos;s
-          <br />
-          Health Updates
+        <span className="flex size-8 items-center justify-center overflow-hidden rounded-lg bg-[#f7f7f4] px-0.5 text-center font-serif text-[5px] leading-tight shadow-sm">
+          {page.title}
         </span>
         <span className="flex flex-col">
-          <span className="text-[10px] font-semibold">
-            John&apos;s Health Updates
-          </span>
-          <span className="text-[8px] text-black/45">bedside.news</span>
+          <span className="text-[10px] font-semibold">{page.title}</span>
+          <span className="text-[8px] text-black/45">{page.address}</span>
         </span>
       </div>
       <div className="flex gap-3 border-t border-black/5 px-3 py-2.5">
@@ -554,6 +585,7 @@ function ShareSheetLegacy() {
 }
 
 function ConfirmScreen({ legacy }: { legacy: boolean }) {
+  const page = use(GuidePageContext);
   return (
     <div className="absolute inset-0 bg-[#f2f2f7] pt-9 text-[11px]">
       {legacy ? (
@@ -581,8 +613,8 @@ function ConfirmScreen({ legacy }: { legacy: boolean }) {
       <div className="mx-3 flex items-center gap-3 rounded-xl bg-white p-3">
         <AppIcon className="size-11 rounded-[11px]" />
         <div className="flex flex-col">
-          <span className="font-medium">John</span>
-          <span className="text-[9px] text-black/45">bedside.news</span>
+          <span className="font-medium">{page.name}</span>
+          <span className="text-[9px] text-black/45">{page.address}</span>
         </div>
       </div>
       {!legacy && (
@@ -598,6 +630,7 @@ function ConfirmScreen({ legacy }: { legacy: boolean }) {
 }
 
 function HomeScreen() {
+  const { name } = use(GuidePageContext);
   return (
     <div className="absolute inset-0 bg-linear-to-b from-[#9cb89d] to-[#3d5841] px-5 pt-14">
       <div className="grid grid-cols-4 gap-x-3 gap-y-4">
@@ -607,7 +640,9 @@ function HomeScreen() {
               <span data-tap="icon">
                 <AppIcon className="size-10 rounded-[11px] ring-2 ring-white/70" />
               </span>
-              <span className="text-[8px] font-medium text-white">John</span>
+              <span className="max-w-12 truncate text-[8px] font-medium text-white">
+                {name}
+              </span>
             </div>
           ) : (
             <div key={i} className="flex flex-col items-center gap-1">

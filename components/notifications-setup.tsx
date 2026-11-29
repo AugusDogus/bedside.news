@@ -3,7 +3,10 @@
 import { BellRing, Check, Copy } from "lucide-react";
 import { track } from "@vercel/analytics";
 import { useEffect, useState } from "react";
-import { IosInstallGuide } from "@/components/ios-install-guide";
+import {
+  IosInstallGuide,
+  type GuidePage,
+} from "@/components/ios-install-guide";
 import { PermissionHint } from "@/components/permission-hint";
 import { Button } from "@/components/ui/button";
 import {
@@ -13,9 +16,12 @@ import {
 
 export function NotificationsSetup({
   slug,
+  page,
   vapidPublicKey,
 }: {
   slug: string;
+  // Shown in the iPhone Home Screen walkthrough.
+  page: GuidePage;
   vapidPublicKey: string;
 }) {
   const device = useDevice();
@@ -31,7 +37,10 @@ export function NotificationsSetup({
             On iPhone, notifications only work once the site is on your Home
             Screen. It takes about 20 seconds:
           </Lead>
-          <IosInstallGuide legacy={device === "ios-safari-legacy"} />
+          <IosInstallGuide
+            legacy={device === "ios-safari-legacy"}
+            page={page}
+          />
           <TrackOnce
             name="iPhone guide viewed"
             ios={device === "ios-safari-legacy" ? "legacy" : "26"}

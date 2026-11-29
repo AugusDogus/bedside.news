@@ -2,9 +2,9 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
-// Link preview card. Shown to anyone a link is sent to, so it carries no health details.
+// The product's link preview card. Page links get their own (app/[slug]).
 // Centered so iOS, which crops the middle square for share-sheet thumbnails, still shows it whole.
-export const alt = "John's Health Updates";
+export const alt = "Bedside News";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -20,6 +20,7 @@ export default async function Image() {
         flexDirection: "column",
         alignItems: "center",
         justifyContent: "center",
+        padding: "0 120px",
         background: "#f7f7f4",
         color: "#161816",
         fontFamily: "Newsreader",
@@ -64,8 +65,10 @@ export default async function Image() {
           lineHeight: 1.05,
         }}
       >
-        <span style={{ color: "#6f8f72" }}>{"John's"}</span>
-        <span>Health Updates</span>
+        <span>Bedside News</span>
+        <span style={{ color: "#6f8f72", fontSize: 44, marginTop: 16 }}>
+          Updates on someone you love, in one place
+        </span>
       </div>
     </div>,
     {

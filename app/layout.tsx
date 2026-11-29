@@ -1,6 +1,7 @@
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata, Viewport } from "next";
 import { Geist, Newsreader } from "next/font/google";
+import { SiteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,12 +14,14 @@ const newsreader = Newsreader({
   subsets: ["latin"],
 });
 
-const TITLE = "John's Health Updates";
-const DESCRIPTION = "Health updates for John.";
+const TITLE = "Bedside News";
+const DESCRIPTION =
+  "A private page for updates on someone you love, shared with the people who care about them.";
 
+// Product-wide defaults. Each page overrides them with its own (app/[slug]).
 export const metadata: Metadata = {
-  metadataBase: new URL("https://bedside.news"),
-  title: TITLE,
+  metadataBase: new URL(SiteUrl.origin()),
+  title: { default: TITLE, template: `%s · ${TITLE}` },
   description: DESCRIPTION,
   openGraph: {
     type: "website",
@@ -32,9 +35,7 @@ export const metadata: Metadata = {
     title: TITLE,
     description: DESCRIPTION,
   },
-  robots: { index: false, follow: false },
-  // Home Screen app name and icon on iPhone (iOS ignores the manifest's PNG icons).
-  appleWebApp: { capable: true, title: "John", statusBarStyle: "default" },
+  // Home Screen icon on iPhone (iOS ignores the manifest's PNG icons).
   icons: { apple: "/apple-touch-icon.png" },
 };
 

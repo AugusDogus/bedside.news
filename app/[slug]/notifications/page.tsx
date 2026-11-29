@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/page-header";
 import { Device } from "@/lib/device";
 import { PageRoute } from "@/lib/page-route";
 import { Push } from "@/lib/push";
+import { SiteUrl } from "@/lib/site-url";
 
 export const metadata: Metadata = { title: "Notifications" };
 
@@ -40,6 +41,11 @@ async function Notifications({ rawSlug }: { rawSlug: string }) {
         ) : (
           <NotificationsSetup
             slug={page.slug}
+            page={{
+              name: page.name,
+              title: page.title,
+              address: SiteUrl.display(`/${page.slug}`),
+            }}
             vapidPublicKey={vapidPublicKey}
           />
         )}

@@ -1,14 +1,13 @@
 import type { MetadataRoute } from "next";
 
-// Makes the site installable as an app, which iPhones require before they
-// allow push notifications. Browsers fetch it without cookies, so it must
-// not depend on who is signed in.
+// The product's own manifest. Each page has its own, so it installs as an
+// app for that person (app/[slug]/manifest.webmanifest).
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "John's Health Updates",
-    short_name: "John",
-    description: "Health updates for John.",
+    name: "Bedside News",
+    short_name: "Bedside News",
+    description: "One private place for updates on someone you love.",
     start_url: "/",
     scope: "/",
     display: "standalone",
