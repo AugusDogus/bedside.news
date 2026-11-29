@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import { Brand } from "@/components/brand";
 
-// Shared layout for the public privacy policy and terms pages. These must stay
-// reachable without any password (carriers review them) and must not
-// mention anything about John's health.
+// Shared layout for the public privacy policy and terms pages. Carriers
+// review these for text messaging, so they stay public and say nothing about
+// any page's updates.
 export function LegalPage({
   title,
   children,
@@ -19,7 +19,7 @@ export function LegalPage({
       <article className="mx-auto w-full max-w-2xl px-6 pt-12 pb-24 [&_h2]:mt-10 [&_h2]:font-serif [&_h2]:text-2xl [&_h2]:font-medium [&_p]:mt-4 [&_p]:leading-7 [&_p]:text-ink-soft [&_ul]:mt-4 [&_ul]:list-disc [&_ul]:space-y-2 [&_ul]:pl-6 [&_ul]:text-ink-soft">
         <h1 className="font-serif text-4xl font-medium">{title}</h1>
         <p className="text-sm text-muted-foreground">
-          Last updated October 24, 2026
+          Last updated November 29, 2026
         </p>
         {children}
       </article>

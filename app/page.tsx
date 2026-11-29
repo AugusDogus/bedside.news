@@ -73,6 +73,17 @@ export default function Home() {
           </Point>
         </div>
       </section>
+
+      <footer className="bg-surface">
+        <div className="mx-auto flex w-full max-w-5xl gap-6 px-6 pb-10 text-sm text-muted-foreground">
+          <Link href="/privacy" className="hover:text-foreground">
+            Privacy
+          </Link>
+          <Link href="/terms" className="hover:text-foreground">
+            SMS terms
+          </Link>
+        </div>
+      </footer>
     </main>
   );
 }
