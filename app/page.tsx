@@ -80,7 +80,7 @@ export default function Home() {
             Privacy
           </Link>
           <Link href="/terms" className="hover:text-foreground">
-            SMS terms
+            Terms
           </Link>
         </div>
       </footer>

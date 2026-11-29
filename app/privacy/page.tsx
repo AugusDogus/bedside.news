@@ -108,7 +108,7 @@ export default function PrivacyPage() {
       <p>
         See also the{" "}
         <Link href="/terms" className="underline underline-offset-2">
-          SMS Terms
+          Terms of Service
         </Link>
         .
       </p>

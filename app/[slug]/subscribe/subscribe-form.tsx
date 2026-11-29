@@ -79,7 +79,7 @@ export function SubscribeForm({
           Privacy Policy
         </Link>{" "}
         and{" "}
-        <Link href="/terms" className="underline underline-offset-2">
+        <Link href="/terms#sms" className="underline underline-offset-2">
           Terms
         </Link>
         .
