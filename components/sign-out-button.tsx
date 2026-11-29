@@ -4,7 +4,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { authClient } from "@/lib/auth-client";
 
-export function SignOutButton() {
+// redirectTo: where to go once signed out.
+export function SignOutButton({ redirectTo = "/" }: { redirectTo?: string }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
   return (
@@ -14,7 +15,7 @@ export function SignOutButton() {
       onClick={async () => {
         setPending(true);
         await authClient.signOut();
-        router.replace("/");
+        router.replace(redirectTo);
         router.refresh();
       }}
       className="text-sm text-muted-foreground transition-colors hover:text-foreground"

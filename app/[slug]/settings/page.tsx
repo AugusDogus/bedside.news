@@ -2,8 +2,12 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageHeader } from "@/components/page-header";
 import { Account } from "@/lib/account";
+import { Members } from "@/lib/members";
 import { PageRoute } from "@/lib/page-route";
+import type { Page } from "@/lib/pages";
+import { SiteUrl } from "@/lib/site-url";
 import { Viewer } from "@/lib/viewer";
+import { MembersSection } from "./members-section";
 import { SettingsForm } from "./settings-form";
 
 export const metadata: Metadata = { title: "Settings" };
@@ -34,16 +38,24 @@ async function Settings({ rawSlug }: { rawSlug: string }) {
         <h1 className="mb-8 font-serif text-4xl leading-tight font-medium">
           Settings
         </h1>
-        {Viewer.canManage(viewer) ? (
-          <SettingsForm
-            slug={page.slug}
-            saved={{
-              name: page.name,
-              title: page.title,
-              viewerPassword: page.viewerPassword,
-              timeZone: page.timeZone,
-            }}
-          />
+        {viewer.kind === "member" && Viewer.canManage(viewer) ? (
+          <>
+            <SettingsForm
+              slug={page.slug}
+              saved={{
+                name: page.name,
+                title: page.title,
+                viewerPassword: page.viewerPassword,
+                timeZone: page.timeZone,
+              }}
+            />
+            <section className="mt-16">
+              <h2 className="mb-6 font-serif text-2xl font-medium">
+                People who can post
+              </h2>
+              <PeopleWhoPost page={page} accountId={viewer.accountId} />
+            </section>
+          </>
         ) : (
           <p className="text-lg text-ink-soft">
             Only the page&apos;s owners and admins can change its settings. Ask
@@ -52,5 +64,36 @@ async function Settings({ rawSlug }: { rawSlug: string }) {
         )}
       </div>
     </>
+  );
+}
+
+async function PeopleWhoPost({
+  page,
+  accountId,
+}: {
+  page: Page;
+  accountId: string;
+}) {
+  const [members, invitations] = await Promise.all([
+    Members.list(page.id),
+    Members.pendingInvitations(page.id),
+  ]);
+  return (
+    <MembersSection
+      slug={page.slug}
+      members={members.map((member) => ({
+        id: member.id,
+        name: member.name,
+        email: member.email,
+        role: member.role,
+        isYou: member.userId === accountId,
+      }))}
+      invitations={invitations.map((invitation) => ({
+        id: invitation.id,
+        email: invitation.email,
+        role: invitation.role,
+        link: SiteUrl.absolute(`/invite/${invitation.id}`),
+      }))}
+    />
   );
 }

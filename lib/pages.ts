@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { member, organization, pages } from "@/db/schema";
 import { auth } from "@/lib/auth";
 import type { PageSettingsInput } from "@/lib/page-input";
+import { PageRole } from "@/lib/page-role";
 import { Slug } from "@/lib/slug";
 
 // A person's updates page: the Better Auth organization (id, name, slug) plus
@@ -18,8 +19,7 @@ export type Page = {
   timeZone: string;
 };
 
-// Owners and admins manage the page; members post to it.
-export type PageRole = "owner" | "admin" | "member";
+export type { PageRole };
 
 export type PageSummary = Pick<Page, "id" | "slug" | "name" | "title"> & {
   role: PageRole;
@@ -36,14 +36,6 @@ const columns = {
 
 function toPage(row: { [K in keyof typeof columns]: string }): Page {
   return { ...row, slug: row.slug as Slug };
-}
-
-function parseRole(role: string): PageRole {
-  // Better Auth stores several roles comma-separated; the strongest wins.
-  const roles = role.split(",").map((r) => r.trim());
-  if (roles.includes("owner")) return "owner";
-  if (roles.includes("admin")) return "admin";
-  return "member";
 }
 
 // Cache tag for one page's settings. Expire it after changing them.
@@ -85,7 +77,7 @@ async function roleOf(
     .select({ role: member.role })
     .from(member)
     .where(and(eq(member.organizationId, pageId), eq(member.userId, userId)));
-  return rows[0] ? parseRole(rows[0].role) : null;
+  return rows[0] ? PageRole.parse(rows[0].role) : null;
 }
 
 async function listForUser(userId: string): Promise<PageSummary[]> {
@@ -105,7 +97,7 @@ async function listForUser(userId: string): Promise<PageSummary[]> {
   return rows.map((row) => ({
     ...row,
     slug: row.slug as Slug,
-    role: parseRole(row.role),
+    role: PageRole.parse(row.role),
   }));
 }
 
