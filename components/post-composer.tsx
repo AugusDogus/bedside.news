@@ -19,7 +19,7 @@ import { POST_LIMITS } from "@/lib/post-limits";
 
 const initialState: PostFormState = { status: "idle" };
 
-// canNotify: whether push or texting is configured, so the "notify" option is offered.
+// canNotify: whether push or email is configured, so the "notify" option is offered.
 export function PostComposer({
   slug,
   canNotify,

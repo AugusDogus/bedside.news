@@ -13,7 +13,7 @@ import {
   readJson,
 } from "@/lib/posts-api";
 import { Push } from "@/lib/push";
-import { Sms } from "@/lib/sms";
+import { Email } from "@/lib/email";
 import { Subscribers } from "@/lib/subscribers";
 
 // GET /api/pages/:slug/posts: every post, newest first, with ids for editing.
@@ -123,7 +123,7 @@ export async function POST(
     after(() =>
       Promise.all([
         Push.isEnabled() ? Push.notifyNewUpdate(page, title) : null,
-        Sms.isEnabled() ? Subscribers.notifyNewUpdate(page, title) : null,
+        Email.isEnabled() ? Subscribers.notifyNewUpdate(page, title) : null,
       ]),
     );
   }

@@ -3,31 +3,31 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { SMS_BRAND } from "@/lib/sms-text";
 import { subscribe, type SubscribeState } from "./actions";
 
 const initialState: SubscribeState = { status: "idle" };
 
-export function SubscribeForm({
-  slug,
-  pageTitle,
-}: {
-  slug: string;
-  pageTitle: string;
-}) {
+export function SubscribeForm({ slug }: { slug: string }) {
   const [state, action, pending] = useActionState(
     subscribe.bind(null, slug),
     initialState,
   );
 
-  if (state.status === "subscribed") {
+  if (state.status === "confirmation_sent") {
     return (
       <p role="status" className="text-lg text-ink-soft">
-        You&apos;re subscribed. We sent a confirmation text to {state.phone}.
-        Reply STOP anytime to unsubscribe.
+        Almost done. We sent an email to {state.email}. Open the link in it to
+        start getting updates.
+      </p>
+    );
+  }
+  if (state.status === "already_subscribed") {
+    return (
+      <p role="status" className="text-lg text-ink-soft">
+        {state.email} already gets email updates for this page. Every email has
+        a link to stop them.
       </p>
     );
   }
@@ -37,49 +37,28 @@ export function SubscribeForm({
   return (
     <form action={action} className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <Label htmlFor="phone">Mobile number</Label>
+        <Label htmlFor="email">Email address</Label>
         <Input
-          id="phone"
-          name="phone"
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel-national"
-          placeholder="(850) 555-0123"
+          id="email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          placeholder="name@example.com"
           required
-          defaultValue={error?.phone}
-          aria-invalid={error?.field === "phone" || undefined}
+          defaultValue={error?.email}
+          aria-invalid={error?.field === "email" || undefined}
           className="h-10 bg-background"
         />
       </div>
 
-      <div className="flex gap-3">
-        <Checkbox
-          id="consent"
-          name="consent"
-          aria-invalid={error?.field === "consent" || undefined}
-          className="mt-0.5"
-        />
-        <Label
-          htmlFor="consent"
-          className="block text-sm leading-relaxed font-normal text-ink-soft select-auto"
-        >
-          I agree to receive text messages from {SMS_BRAND} when {pageTitle} has
-          a new update.
-        </Label>
-      </div>
-
       <p className="text-xs leading-relaxed text-muted-foreground">
-        By providing your phone number, you agree to receive SMS update
-        notifications from {SMS_BRAND}. Message frequency may vary. Standard
-        Message and Data Rates may apply. Reply STOP to opt out of texts from
-        every {SMS_BRAND} page. Reply HELP for help. We will not share mobile
-        information with third parties for promotional or marketing purposes.
-        See our{" "}
+        We&apos;ll email you to confirm, then only when there&apos;s a new
+        update. Every email has a link to stop them. See our{" "}
         <Link href="/privacy" className="underline underline-offset-2">
           Privacy Policy
         </Link>{" "}
         and{" "}
-        <Link href="/terms#sms" className="underline underline-offset-2">
+        <Link href="/terms" className="underline underline-offset-2">
           Terms
         </Link>
         .

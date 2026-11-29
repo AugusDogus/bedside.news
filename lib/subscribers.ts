@@ -1,123 +1,177 @@
 import "server-only";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { subscribers, type Subscriber } from "@/db/schema";
-import { Phone } from "@/lib/phone";
-import { Sms } from "@/lib/sms";
+import { subscribers } from "@/db/schema";
+import { Email } from "@/lib/email";
+import type { EmailAddress } from "@/lib/email-address";
 import { SiteUrl } from "@/lib/site-url";
-import { SmsText, type SmsPage } from "@/lib/sms-text";
+import { SubscriptionToken } from "@/lib/subscription-token";
+import { UpdateEmail, type EmailPage } from "@/lib/update-email";
 
-// The page someone subscribes to or is texted about.
-export type TextPage = { id: string; slug: string; title: string };
+// Email updates for a page. Double opt-in: subscribing sends a confirmation
+// link, and only confirmed addresses get update emails. Every update email
+// carries a signed one-click unsubscribe link.
 
-function smsPage(page: TextPage): SmsPage {
+// The page someone subscribes to or is emailed about.
+export type EmailedPage = { id: string; slug: string; title: string };
+
+// Don't resend a confirmation to the same address sooner than this, so the
+// form can't be used to flood someone's inbox.
+const RESEND_AFTER_MS = 10 * 60 * 1000;
+
+export type SubscribeResult =
+  | { status: "confirmation_sent" }
+  | { status: "already_subscribed" }
+  | { status: "failed"; detail: string };
+
+export type LinkResult = { status: "done" } | { status: "invalid_link" };
+
+function emailPage(page: EmailedPage): EmailPage {
   return { title: page.title, link: SiteUrl.absolute(`/${page.slug}`) };
 }
 
-export type SubscribeResult =
-  | { status: "subscribed" }
-  | { status: "already_subscribed" }
-  // They texted STOP earlier. Telnyx blocks texts to them until they text START.
-  | { status: "opted_out" }
-  | { status: "failed"; detail: string };
-
-const onPage = (pageId: string, phone: Phone) =>
-  and(eq(subscribers.pageId, pageId), eq(subscribers.phone, phone));
-
-async function find(
-  pageId: string,
-  phone: Phone,
-): Promise<Subscriber | undefined> {
-  const rows = await db.select().from(subscribers).where(onPage(pageId, phone));
-  return rows[0];
+function signedQuery(
+  purpose: "confirm" | "unsubscribe",
+  page: EmailedPage,
+  email: string,
+): string {
+  const token = SubscriptionToken.sign(purpose, { pageId: page.id, email });
+  return new URLSearchParams({ email, token }).toString();
 }
 
-// Records consent and sends the confirmation text. Nothing is saved if the
-// confirmation can't be sent, so the list only holds numbers we can reach.
-async function subscribe(
-  page: TextPage,
-  phone: Phone,
-): Promise<SubscribeResult> {
-  const existing = await find(page.id, phone);
-  if (existing?.status === "active") return { status: "already_subscribed" };
+// Where the email's confirm button goes.
+function confirmLink(page: EmailedPage, email: string): string {
+  return SiteUrl.absolute(
+    `/${page.slug}/subscribe/confirm?${signedQuery("confirm", page, email)}`,
+  );
+}
 
-  const sent = await Sms.send(phone, SmsText.confirmation(smsPage(page)));
-  if (!sent.ok) {
-    if (sent.reason === "opted_out") {
-      await setStatus(phone, "opted_out");
-      return { status: "opted_out" };
-    }
-    return { status: "failed", detail: sent.detail };
+// The unsubscribe page linked in the email body (asks before unsubscribing,
+// so link scanners can't unsubscribe anyone).
+function unsubscribePageLink(page: EmailedPage, email: string): string {
+  return SiteUrl.absolute(
+    `/${page.slug}/unsubscribe?${signedQuery("unsubscribe", page, email)}`,
+  );
+}
+
+// The RFC 8058 one-click endpoint mail apps POST to.
+function oneClickLink(page: EmailedPage, email: string): string {
+  return SiteUrl.absolute(
+    `/api/pages/${page.slug}/unsubscribe?${signedQuery("unsubscribe", page, email)}`,
+  );
+}
+
+const row = (pageId: string, email: string) =>
+  and(eq(subscribers.pageId, pageId), eq(subscribers.email, email));
+
+async function subscribe(
+  page: EmailedPage,
+  email: EmailAddress,
+): Promise<SubscribeResult> {
+  const [existing] = await db
+    .select()
+    .from(subscribers)
+    .where(row(page.id, email));
+  if (existing?.status === "confirmed") return { status: "already_subscribed" };
+
+  const now = new Date();
+  if (
+    existing &&
+    now.getTime() - existing.requestedAt.getTime() < RESEND_AFTER_MS
+  ) {
+    return { status: "confirmation_sent" };
   }
 
+  await db
+    .insert(subscribers)
+    .values({ email, pageId: page.id, status: "pending", requestedAt: now })
+    .onConflictDoUpdate({
+      target: [subscribers.email, subscribers.pageId],
+      set: { requestedAt: now },
+    });
+
+  const content = UpdateEmail.confirmation(
+    emailPage(page),
+    confirmLink(page, email),
+  );
+  const sent = await Email.send({ to: email, ...content });
+  if (!sent.ok) return { status: "failed", detail: sent.detail };
+  return { status: "confirmation_sent" };
+}
+
+async function confirm(
+  page: EmailedPage,
+  email: EmailAddress,
+  token: string,
+): Promise<LinkResult> {
+  if (!SubscriptionToken.verify("confirm", { pageId: page.id, email }, token))
+    return { status: "invalid_link" };
   const now = new Date();
   await db
     .insert(subscribers)
     .values({
-      phone,
+      email,
       pageId: page.id,
-      status: "active",
-      consentedAt: now,
-      updatedAt: now,
+      status: "confirmed",
+      requestedAt: now,
+      confirmedAt: now,
     })
     .onConflictDoUpdate({
-      target: [subscribers.phone, subscribers.pageId],
-      set: { status: "active", consentedAt: now, updatedAt: now },
+      target: [subscribers.email, subscribers.pageId],
+      set: { status: "confirmed", confirmedAt: now },
     });
-  return { status: "subscribed" };
+  return { status: "done" };
 }
 
-// Applies to every page the phone follows: Telnyx's STOP and START work on
-// the whole number, not one page.
-async function setStatus(
-  phone: Phone,
-  status: Subscriber["status"],
+// Deleting is idempotent, so a second click or a mail app's retry is fine.
+async function unsubscribe(
+  page: EmailedPage,
+  email: EmailAddress,
+  token: string,
+): Promise<LinkResult> {
+  if (
+    !SubscriptionToken.verify("unsubscribe", { pageId: page.id, email }, token)
+  )
+    return { status: "invalid_link" };
+  await db.delete(subscribers).where(row(page.id, email));
+  return { status: "done" };
+}
+
+// Emails every confirmed subscriber about a new post. Failures are logged,
+// never thrown: the post is already published.
+async function notifyNewUpdate(
+  page: EmailedPage,
+  title: string,
 ): Promise<void> {
-  await db
-    .update(subscribers)
-    .set({ status, updatedAt: new Date() })
-    .where(eq(subscribers.phone, phone));
-}
-
-// Texts every active subscriber about a new post. Telnyx queues the messages
-// to stay within carrier rate limits, so they can all be submitted at once.
-async function notifyNewUpdate(page: TextPage, title: string): Promise<void> {
-  const active = await db
-    .select({ phone: subscribers.phone })
+  const confirmed = await db
+    .select({ email: subscribers.email })
     .from(subscribers)
     .where(
-      and(eq(subscribers.pageId, page.id), eq(subscribers.status, "active")),
+      and(eq(subscribers.pageId, page.id), eq(subscribers.status, "confirmed")),
     );
-  const text = SmsText.newUpdate(smsPage(page), title);
+  if (confirmed.length === 0) return;
 
-  let sent = 0;
-  for (const row of active) {
-    const phone = Phone.parse(row.phone);
-    if (phone === null) {
-      console.error(
-        `notifyNewUpdate: skipped stored number ending ${row.phone.slice(-4)}: not a valid US number`,
-      );
-      continue;
-    }
-    const result = await Sms.send(phone, text);
-    if (result.ok) {
-      sent++;
-    } else if (result.reason === "opted_out") {
-      await setStatus(phone, "opted_out");
-    } else {
-      console.error(
-        `notifyNewUpdate: text to number ending ${phone.slice(-4)} failed: ${result.detail}`,
-      );
-    }
+  const messages = confirmed.map(({ email }) => ({
+    to: email,
+    ...UpdateEmail.newUpdate(
+      emailPage(page),
+      title,
+      unsubscribePageLink(page, email),
+    ),
+    unsubscribeUrl: oneClickLink(page, email),
+  }));
+  const { sent, failures } = await Email.sendMany(messages);
+  for (const failure of failures) {
+    console.error(`Email notifyNewUpdate(${page.slug}): ${failure}`);
   }
   console.info(
-    `notifyNewUpdate(${page.slug}): submitted ${sent} of ${active.length} texts`,
+    `Email notifyNewUpdate(${page.slug}): sent ${sent} of ${messages.length} emails`,
   );
 }
 
 export const Subscribers = {
   subscribe,
-  optOut: (phone: Phone) => setStatus(phone, "opted_out"),
-  optIn: (phone: Phone) => setStatus(phone, "active"),
+  confirm,
+  unsubscribe,
   notifyNewUpdate,
 } as const;

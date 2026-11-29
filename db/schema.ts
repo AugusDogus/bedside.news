@@ -86,27 +86,26 @@ export const pins = sqliteTable("pins", {
 
 export type Pin = typeof pins.$inferSelect;
 
-export const subscriberStatuses = ["active", "opted_out"] as const;
+export const subscriberStatuses = ["pending", "confirmed"] as const;
 
-// People who asked for a text when a page has a new update. Every page texts
-// from the same number, and a STOP reply blocks that number entirely, so
-// opting out applies to all of a phone's rows.
+// People who asked for an email when a page has a new update. A row starts
+// "pending" until they open the confirmation link, and only confirmed rows get
+// updates. Unsubscribing deletes the row.
 export const subscribers = sqliteTable(
   "subscribers",
   {
-    // E.164, e.g. +18505550123
-    phone: text("phone").notNull(),
+    // Trimmed and lowercased (lib/email-address.ts).
+    email: text("email").notNull(),
     pageId: text("page_id")
       .notNull()
       .references(() => pages.id, { onDelete: "cascade" }),
-    // "opted_out" is set when they text STOP; texting START makes them active again.
     status: text("status", { enum: subscriberStatuses }).notNull(),
-    // When they checked the consent box on the page's subscribe form.
-    consentedAt: integer("consented_at", { mode: "timestamp_ms" }).notNull(),
-    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+    // When the confirmation email was last sent; limits resends.
+    requestedAt: integer("requested_at", { mode: "timestamp_ms" }).notNull(),
+    confirmedAt: integer("confirmed_at", { mode: "timestamp_ms" }),
   },
   (table) => [
-    primaryKey({ columns: [table.phone, table.pageId] }),
+    primaryKey({ columns: [table.email, table.pageId] }),
     index("subscribers_page_id_idx").on(table.pageId),
   ],
 );

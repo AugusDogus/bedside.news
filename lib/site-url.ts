@@ -1,5 +1,5 @@
 // The site's public address, for Better Auth and for absolute links read
-// outside the browser: emails, texts and copied invitation links.
+// outside the browser: emails and copied invitation links.
 //
 // Production sets BETTER_AUTH_URL. Preview deployments have no fixed address,
 // so they use the Vercel addresses Vercel sets on every deployment.

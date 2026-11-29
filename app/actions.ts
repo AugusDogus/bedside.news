@@ -9,7 +9,7 @@ import { Pins } from "@/lib/pins";
 import { Posts, type PostInput, type PostInputError } from "@/lib/posts";
 import { Pages, type Page } from "@/lib/pages";
 import { Push } from "@/lib/push";
-import { Sms } from "@/lib/sms";
+import { Email } from "@/lib/email";
 import { Subscribers } from "@/lib/subscribers";
 import { Viewer } from "@/lib/viewer";
 
@@ -101,11 +101,11 @@ export async function createPost(
   await trackServerEvent("Post published", { notify });
   if (notify) {
     const title = parsed.value.title;
-    // Runs after the response so the poster isn't kept waiting on push services or Telnyx.
+    // Runs after the response so the poster isn't kept waiting on push services or email.
     after(() =>
       Promise.all([
         Push.isEnabled() ? Push.notifyNewUpdate(page, title) : null,
-        Sms.isEnabled() ? Subscribers.notifyNewUpdate(page, title) : null,
+        Email.isEnabled() ? Subscribers.notifyNewUpdate(page, title) : null,
       ]),
     );
   }

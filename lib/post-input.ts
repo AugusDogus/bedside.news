@@ -15,7 +15,7 @@ export type ApiInputError = { field: string | null; message: string };
 export type CreatePostInput = PostInput & {
   // When the update happened; defaults to now. Lets posts be backdated.
   createdAt: Date | null;
-  // Send push/text notifications to subscribers.
+  // Send push and email notifications to subscribers.
   notify: boolean;
 };
 

@@ -1,21 +1,16 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { EmailAddress } from "@/lib/email-address";
 import { Pages } from "@/lib/pages";
-import { Phone } from "@/lib/phone";
-import { Viewer } from "@/lib/viewer";
-import { Sms } from "@/lib/sms";
 import { Subscribers } from "@/lib/subscribers";
+import { Viewer } from "@/lib/viewer";
 
 export type SubscribeState =
   | { status: "idle" }
-  | {
-      status: "error";
-      field: "phone" | "consent" | null;
-      message: string;
-      phone: string;
-    }
-  | { status: "subscribed"; phone: string };
+  | { status: "error"; field: "email" | null; message: string; email: string }
+  | { status: "confirmation_sent"; email: string }
+  | { status: "already_subscribed"; email: string };
 
 export async function subscribe(
   slug: string,
@@ -26,47 +21,31 @@ export async function subscribe(
   if (page === null) redirect("/");
   if (!Viewer.canRead(await Viewer.of(page))) redirect(`/${page.slug}/enter`);
 
-  const rawPhone = String(formData.get("phone") ?? "");
-  const phone = Phone.parse(rawPhone);
-  if (phone === null) {
+  const rawEmail = String(formData.get("email") ?? "");
+  const email = EmailAddress.parse(rawEmail);
+  if (email === null) {
     return {
       status: "error",
-      field: "phone",
-      message: "Enter a 10-digit US mobile number, like (850) 555-0123.",
-      phone: rawPhone,
-    };
-  }
-  if (formData.get("consent") !== "on") {
-    return {
-      status: "error",
-      field: "consent",
-      message: "Check the box to agree to receive texts, then try again.",
-      phone: rawPhone,
+      field: "email",
+      message: "Enter an email address, like name@example.com.",
+      email: rawEmail,
     };
   }
 
-  const result = await Subscribers.subscribe(page, phone);
+  const result = await Subscribers.subscribe(page, email);
   switch (result.status) {
-    case "subscribed":
+    case "confirmation_sent":
+      return { status: "confirmation_sent", email };
     case "already_subscribed":
-      return { status: "subscribed", phone: Phone.format(phone) };
-    case "opted_out": {
-      const from = Sms.fromNumber();
-      return {
-        status: "error",
-        field: null,
-        message: `This number texted STOP earlier, so texts to it are blocked. Text START to ${from ? Phone.format(from) : "the updates number"} to turn them back on.`,
-        phone: rawPhone,
-      };
-    }
+      return { status: "already_subscribed", email };
     case "failed":
-      console.error("subscribe: confirmation text failed", result.detail);
+      console.error("subscribe: confirmation email failed", result.detail);
       return {
         status: "error",
         field: null,
         message:
-          "We couldn't send the confirmation text, so you're not subscribed yet. Check the number and try again in a few minutes.",
-        phone: rawPhone,
+          "We couldn't send the confirmation email, so you're not subscribed yet. Check the address and try again in a few minutes.",
+        email: rawEmail,
       };
   }
 }

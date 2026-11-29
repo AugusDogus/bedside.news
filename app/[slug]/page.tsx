@@ -6,13 +6,13 @@ import { PinEditor } from "@/components/pin-editor";
 import { PinnedCard } from "@/components/pinned-card";
 import { Timeline } from "@/components/timeline";
 import { Wordmark } from "@/components/wordmark";
+import { Email } from "@/lib/email";
 import { PageRoute } from "@/lib/page-route";
 import type { Page } from "@/lib/pages";
 import { Pins, type Pin } from "@/lib/pins";
 import { Posts, type Post } from "@/lib/posts";
 import { Push } from "@/lib/push";
 import { ReturnPath } from "@/lib/return-path";
-import { Sms } from "@/lib/sms";
 import { Viewer } from "@/lib/viewer";
 
 const heroLink =
@@ -55,9 +55,9 @@ async function PageView({ rawSlug }: { rawSlug: string }) {
               linkClassName={heroLink}
             />
           )}
-          {Sms.isEnabled() && (
+          {Email.isEnabled() && (
             <Link href={`/${page.slug}/subscribe`} className={heroLink}>
-              Get a text when there&apos;s a new update
+              Get an email when there&apos;s a new update
             </Link>
           )}
         </div>
@@ -88,7 +88,7 @@ function HeaderAction({ page, viewer }: { page: Page; viewer: Viewer }) {
         </Link>
         <PostComposer
           slug={page.slug}
-          canNotify={Push.isEnabled() || Sms.isEnabled()}
+          canNotify={Push.isEnabled() || Email.isEnabled()}
         />
       </div>
     );
