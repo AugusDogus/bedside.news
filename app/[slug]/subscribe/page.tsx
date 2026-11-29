@@ -33,7 +33,7 @@ async function Subscribe({ rawSlug }: { rawSlug: string }) {
           We&apos;ll text you a short note with a link when there&apos;s
           important news.
         </p>
-        <SubscribeForm slug={page.slug} />
+        <SubscribeForm slug={page.slug} pageTitle={page.title} />
       </div>
     </>
   );

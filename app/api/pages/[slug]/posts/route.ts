@@ -123,7 +123,7 @@ export async function POST(
     after(() =>
       Promise.all([
         Push.isEnabled() ? Push.notifyNewUpdate(page, title) : null,
-        Sms.isEnabled() ? Subscribers.notifyNewUpdate(title) : null,
+        Sms.isEnabled() ? Subscribers.notifyNewUpdate(page, title) : null,
       ]),
     );
   }

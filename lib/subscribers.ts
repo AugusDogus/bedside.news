@@ -1,10 +1,18 @@
 import "server-only";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { subscribers, type Subscriber } from "@/db/schema";
 import { Phone } from "@/lib/phone";
 import { Sms } from "@/lib/sms";
-import { SmsText } from "@/lib/sms-text";
+import { SiteUrl } from "@/lib/site-url";
+import { SmsText, type SmsPage } from "@/lib/sms-text";
+
+// The page someone subscribes to or is texted about.
+export type TextPage = { id: string; slug: string; title: string };
+
+function smsPage(page: TextPage): SmsPage {
+  return { title: page.title, link: SiteUrl.absolute(`/${page.slug}`) };
+}
 
 export type SubscribeResult =
   | { status: "subscribed" }
@@ -13,21 +21,27 @@ export type SubscribeResult =
   | { status: "opted_out" }
   | { status: "failed"; detail: string };
 
-async function find(phone: Phone): Promise<Subscriber | undefined> {
-  const rows = await db
-    .select()
-    .from(subscribers)
-    .where(eq(subscribers.phone, phone));
+const onPage = (pageId: string, phone: Phone) =>
+  and(eq(subscribers.pageId, pageId), eq(subscribers.phone, phone));
+
+async function find(
+  pageId: string,
+  phone: Phone,
+): Promise<Subscriber | undefined> {
+  const rows = await db.select().from(subscribers).where(onPage(pageId, phone));
   return rows[0];
 }
 
 // Records consent and sends the confirmation text. Nothing is saved if the
 // confirmation can't be sent, so the list only holds numbers we can reach.
-async function subscribe(phone: Phone): Promise<SubscribeResult> {
-  const existing = await find(phone);
+async function subscribe(
+  page: TextPage,
+  phone: Phone,
+): Promise<SubscribeResult> {
+  const existing = await find(page.id, phone);
   if (existing?.status === "active") return { status: "already_subscribed" };
 
-  const sent = await Sms.send(phone, SmsText.confirmation);
+  const sent = await Sms.send(phone, SmsText.confirmation(smsPage(page)));
   if (!sent.ok) {
     if (sent.reason === "opted_out") {
       await setStatus(phone, "opted_out");
@@ -39,14 +53,22 @@ async function subscribe(phone: Phone): Promise<SubscribeResult> {
   const now = new Date();
   await db
     .insert(subscribers)
-    .values({ phone, status: "active", consentedAt: now, updatedAt: now })
+    .values({
+      phone,
+      pageId: page.id,
+      status: "active",
+      consentedAt: now,
+      updatedAt: now,
+    })
     .onConflictDoUpdate({
-      target: subscribers.phone,
+      target: [subscribers.phone, subscribers.pageId],
       set: { status: "active", consentedAt: now, updatedAt: now },
     });
   return { status: "subscribed" };
 }
 
+// Applies to every page the phone follows: Telnyx's STOP and START work on
+// the whole number, not one page.
 async function setStatus(
   phone: Phone,
   status: Subscriber["status"],
@@ -59,12 +81,14 @@ async function setStatus(
 
 // Texts every active subscriber about a new post. Telnyx queues the messages
 // to stay within carrier rate limits, so they can all be submitted at once.
-async function notifyNewUpdate(title: string): Promise<void> {
+async function notifyNewUpdate(page: TextPage, title: string): Promise<void> {
   const active = await db
     .select({ phone: subscribers.phone })
     .from(subscribers)
-    .where(eq(subscribers.status, "active"));
-  const text = SmsText.newUpdate(title);
+    .where(
+      and(eq(subscribers.pageId, page.id), eq(subscribers.status, "active")),
+    );
+  const text = SmsText.newUpdate(smsPage(page), title);
 
   let sent = 0;
   for (const row of active) {
@@ -86,7 +110,9 @@ async function notifyNewUpdate(title: string): Promise<void> {
       );
     }
   }
-  console.info(`notifyNewUpdate: submitted ${sent} of ${active.length} texts`);
+  console.info(
+    `notifyNewUpdate(${page.slug}): submitted ${sent} of ${active.length} texts`,
+  );
 }
 
 export const Subscribers = {

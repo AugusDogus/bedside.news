@@ -88,16 +88,28 @@ export type Pin = typeof pins.$inferSelect;
 
 export const subscriberStatuses = ["active", "opted_out"] as const;
 
-// People who asked for a text when a new update is posted.
-export const subscribers = sqliteTable("subscribers", {
-  // E.164, e.g. +18505550123
-  phone: text("phone").primaryKey(),
-  // "opted_out" is set when they text STOP; texting START makes them active again.
-  status: text("status", { enum: subscriberStatuses }).notNull(),
-  // When they checked the consent box on the subscribe form.
-  consentedAt: integer("consented_at", { mode: "timestamp_ms" }).notNull(),
-  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
-});
+// People who asked for a text when a page has a new update. Every page texts
+// from the same number, and a STOP reply blocks that number entirely, so
+// opting out applies to all of a phone's rows.
+export const subscribers = sqliteTable(
+  "subscribers",
+  {
+    // E.164, e.g. +18505550123
+    phone: text("phone").notNull(),
+    pageId: text("page_id")
+      .notNull()
+      .references(() => pages.id, { onDelete: "cascade" }),
+    // "opted_out" is set when they text STOP; texting START makes them active again.
+    status: text("status", { enum: subscriberStatuses }).notNull(),
+    // When they checked the consent box on the page's subscribe form.
+    consentedAt: integer("consented_at", { mode: "timestamp_ms" }).notNull(),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.phone, table.pageId] }),
+    index("subscribers_page_id_idx").on(table.pageId),
+  ],
+);
 
 export type Subscriber = typeof subscribers.$inferSelect;
 

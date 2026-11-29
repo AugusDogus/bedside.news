@@ -11,7 +11,13 @@ import { subscribe, type SubscribeState } from "./actions";
 
 const initialState: SubscribeState = { status: "idle" };
 
-export function SubscribeForm({ slug }: { slug: string }) {
+export function SubscribeForm({
+  slug,
+  pageTitle,
+}: {
+  slug: string;
+  pageTitle: string;
+}) {
   const [state, action, pending] = useActionState(
     subscribe.bind(null, slug),
     initialState,
@@ -57,17 +63,18 @@ export function SubscribeForm({ slug }: { slug: string }) {
           htmlFor="consent"
           className="block text-sm leading-relaxed font-normal text-ink-soft select-auto"
         >
-          I agree to receive text messages from {SMS_BRAND} when a new update is
-          posted.
+          I agree to receive text messages from {SMS_BRAND} when {pageTitle} has
+          a new update.
         </Label>
       </div>
 
       <p className="text-xs leading-relaxed text-muted-foreground">
         By providing your phone number, you agree to receive SMS update
         notifications from {SMS_BRAND}. Message frequency may vary. Standard
-        Message and Data Rates may apply. Reply STOP to opt out. Reply HELP for
-        help. We will not share mobile information with third parties for
-        promotional or marketing purposes. See our{" "}
+        Message and Data Rates may apply. Reply STOP to opt out of texts from
+        every {SMS_BRAND} page. Reply HELP for help. We will not share mobile
+        information with third parties for promotional or marketing purposes.
+        See our{" "}
         <Link href="/privacy" className="underline underline-offset-2">
           Privacy Policy
         </Link>{" "}

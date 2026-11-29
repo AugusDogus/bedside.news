@@ -71,6 +71,13 @@
       "when": 1795983054521,
       "tag": "0009_glorious_umar",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1795983251487,
+      "tag": "0010_chief_hellion",
+      "breakpoints": true
     }
   ]
 }

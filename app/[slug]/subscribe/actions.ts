@@ -45,7 +45,7 @@ export async function subscribe(
     };
   }
 
-  const result = await Subscribers.subscribe(phone);
+  const result = await Subscribers.subscribe(page, phone);
   switch (result.status) {
     case "subscribed":
     case "already_subscribed":
