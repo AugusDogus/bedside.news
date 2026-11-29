@@ -20,6 +20,7 @@ const PUBLIC_PATHS = new Set([
   "/login",
   "/signup",
   "/pages",
+  "/new",
 ]);
 // /api/posts and /api/pin authenticate with their own API key (lib/posts-api.ts).
 const PUBLIC_PREFIXES = ["/icons/", "/api/posts", "/api/pin", "/api/auth/"];

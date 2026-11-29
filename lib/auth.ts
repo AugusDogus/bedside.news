@@ -2,7 +2,7 @@ import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
-import { magicLink } from "better-auth/plugins";
+import { magicLink, organization } from "better-auth/plugins";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
 import { Email } from "@/lib/email";
@@ -35,6 +35,9 @@ export const auth = betterAuth({
   rateLimit: { enabled: true, storage: "database" },
   // Must stay last: lets server actions that call auth.api set cookies.
   plugins: [
+    // One organization per page. Pages are created through lib/pages.ts,
+    // which also saves the page's settings.
+    organization({ creatorRole: "owner" }),
     magicLink({
       expiresIn: 15 * 60,
       async sendMagicLink({ email, url }) {

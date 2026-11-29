@@ -1,0 +1,47 @@
+import { describe, expect, test } from "bun:test";
+import { PageInput } from "./page-input";
+
+function form(fields: Record<string, string>): FormData {
+  const data = new FormData();
+  for (const [key, value] of Object.entries(fields)) data.set(key, value);
+  return data;
+}
+
+const valid = {
+  name: "John",
+  title: "",
+  viewerPassword: "Doe",
+  timeZone: "America/Chicago",
+};
+
+describe("PageInput.fromForm", () => {
+  test("trims fields and fills in the default title", () => {
+    expect(PageInput.fromForm(form({ ...valid, name: "  John " }))).toEqual({
+      ok: true,
+      value: {
+        name: "John",
+        title: "John's Health Updates",
+        viewerPassword: "Doe",
+        timeZone: "America/Chicago",
+      },
+    });
+  });
+
+  test("keeps a custom title", () => {
+    const result = PageInput.fromForm(form({ ...valid, title: "Baby news" }));
+    expect(result.ok && result.value.title).toBe("Baby news");
+  });
+
+  test("points at the field that needs fixing", () => {
+    const field = (fields: Record<string, string>) => {
+      const result = PageInput.fromForm(form({ ...valid, ...fields }));
+      return result.ok ? null : result.error.field;
+    };
+    expect(field({ name: " " })).toBe("name");
+    expect(field({ name: "x".repeat(61) })).toBe("name");
+    expect(field({ title: "x".repeat(81) })).toBe("title");
+    expect(field({ viewerPassword: "ab" })).toBe("viewerPassword");
+    expect(field({ timeZone: "Mars/Olympus" })).toBe("timeZone");
+    expect(field({ timeZone: "" })).toBe("timeZone");
+  });
+});

@@ -50,6 +50,13 @@
       "when": 1795981090852,
       "tag": "0006_easy_power_man",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1795981466857,
+      "tag": "0007_ambiguous_rachel_grey",
+      "breakpoints": true
     }
   ]
 }

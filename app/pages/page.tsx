@@ -1,10 +1,19 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { Brand } from "@/components/brand";
 import { SignOutButton } from "@/components/sign-out-button";
+import { buttonVariants } from "@/components/ui/button";
 import { Account } from "@/lib/account";
+import { Pages, type PageRole } from "@/lib/pages";
 
 export const metadata: Metadata = { title: "Your pages" };
+
+const ROLE_LABELS: Record<PageRole, string> = {
+  owner: "Owner",
+  admin: "Admin",
+  member: "Can post",
+};
 
 export default function PagesPage() {
   return (
@@ -14,22 +23,54 @@ export default function PagesPage() {
         <SignOutButton />
       </header>
       <div className="mx-auto w-full max-w-3xl px-6 pt-12 pb-24 md:pt-20">
-        <h1 className="font-serif text-4xl leading-tight font-medium md:text-5xl">
-          Your pages
-        </h1>
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <h1 className="font-serif text-4xl leading-tight font-medium md:text-5xl">
+            Your pages
+          </h1>
+          <Link
+            href="/new"
+            className={buttonVariants({
+              size: "lg",
+              className: "h-10 rounded-full px-5",
+            })}
+          >
+            Start a page
+          </Link>
+        </div>
         <Suspense fallback={null}>
-          <SignedInAs />
+          <PageList />
         </Suspense>
       </div>
     </main>
   );
 }
 
-async function SignedInAs() {
+async function PageList() {
   const account = await Account.require("/pages");
+  const pages = await Pages.listForUser(account.id);
+  if (pages.length === 0) {
+    return (
+      <p className="mt-8 text-lg text-ink-soft">
+        You&apos;re not on any pages yet. Start one, or ask whoever runs a page
+        to invite you.
+      </p>
+    );
+  }
   return (
-    <p className="mt-3 text-ink-soft">
-      Signed in as {account.name} ({account.email}).
-    </p>
+    <ul className="mt-8 divide-y divide-border border-y border-border">
+      {pages.map((page) => (
+        <li key={page.id}>
+          <Link
+            href={`/${page.slug}`}
+            className="flex items-baseline justify-between gap-4 py-4 transition-colors hover:text-sage-deep"
+          >
+            <span className="font-serif text-xl font-medium">{page.title}</span>
+            <span className="shrink-0 text-sm text-muted-foreground">
+              bedside.news/{page.slug} · {ROLE_LABELS[page.role]}
+            </span>
+          </Link>
+        </li>
+      ))}
+    </ul>
   );
 }

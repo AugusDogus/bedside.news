@@ -6,7 +6,27 @@ import {
   text,
 } from "drizzle-orm/sqlite-core";
 
+import { organization } from "./auth-schema";
+
 export * from "./auth-schema";
+
+// A person's updates page. Its name and address (slug) live on the Better Auth
+// organization with the same id; this row holds the page's own settings.
+export const pages = sqliteTable("pages", {
+  id: text("id")
+    .primaryKey()
+    .references(() => organization.id, { onDelete: "cascade" }),
+  // Shown in the header, link previews and notifications, e.g. "John's Health Updates".
+  title: text("title").notNull(),
+  // The shared password readers enter. Kept as typed so owners can see and
+  // share it; compared case-insensitively (lib/access.ts).
+  viewerPassword: text("viewer_password").notNull(),
+  // IANA zone that post times are shown in, e.g. America/Chicago.
+  timeZone: text("time_zone").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+});
+
+export type PageRow = typeof pages.$inferSelect;
 
 export const posts = sqliteTable("posts", {
   id: integer("id").primaryKey({ autoIncrement: true }),
