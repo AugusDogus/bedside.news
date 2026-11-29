@@ -85,6 +85,13 @@
       "when": 1795983340042,
       "tag": "0011_fluffy_rattler",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1795983784272,
+      "tag": "0012_nebulous_power_man",
+      "breakpoints": true
     }
   ]
 }

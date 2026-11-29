@@ -8,19 +8,25 @@ import { enter, type EnterState } from "./actions";
 
 const initialState: EnterState = { status: "idle" };
 
-const MESSAGES: Record<Exclude<EnterState["status"], "idle">, string> = {
-  "wrong-password":
-    "That password isn't right. Ask whoever shared this page with you.",
-  "page-gone":
-    "This page no longer exists. Ask whoever shared it with you for the new address.",
-};
+function messageFor(state: EnterState): string | null {
+  switch (state.status) {
+    case "idle":
+      return null;
+    case "wrong-password":
+      return "That password isn't right. Ask whoever shared this page with you.";
+    case "page-gone":
+      return "This page no longer exists. Ask whoever shared it with you for the new address.";
+    case "too-many-guesses":
+      return `Too many wrong passwords. Wait ${state.retryAfterMinutes} ${state.retryAfterMinutes === 1 ? "minute" : "minutes"} and try again, or ask whoever shared this page for the password.`;
+  }
+}
 
 export function EnterForm({ slug, title }: { slug: string; title: string }) {
   const [state, action, pending] = useActionState(
     enter.bind(null, slug),
     initialState,
   );
-  const error = state.status === "idle" ? null : MESSAGES[state.status];
+  const error = messageFor(state);
 
   return (
     <form action={action} className="flex flex-col gap-3">

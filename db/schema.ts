@@ -159,3 +159,14 @@ export const apiKeys = sqliteTable(
 );
 
 export type ApiKeyRow = typeof apiKeys.$inferSelect;
+
+// Wrong reader-password guesses, per page and IP address, so short page
+// passwords can't be guessed by brute force (lib/guess-limit.ts).
+export const passwordGuesses = sqliteTable("password_guesses", {
+  // "<page id>:<ip>"
+  key: text("key").primaryKey(),
+  failures: integer("failures").notNull(),
+  windowStartedAt: integer("window_started_at", {
+    mode: "timestamp_ms",
+  }).notNull(),
+});

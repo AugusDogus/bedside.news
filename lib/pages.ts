@@ -7,6 +7,7 @@ import {
   member,
   organization,
   pages,
+  passwordGuesses,
   photos,
   pins,
   posts,
@@ -152,7 +153,8 @@ async function updateSettings(
 }
 
 // Deletes everything that belongs to a page: posts, photos, the pin,
-// subscribers, push subscriptions and API keys, then its settings. Explicit
+// subscribers, push subscriptions, API keys and password-guess counts, then
+// its settings. Explicit
 // rather than relying on cascades, in case foreign keys aren't enforced. The
 // organization itself is deleted through Better Auth afterwards.
 async function removeContent(pageId: string): Promise<void> {
@@ -169,6 +171,9 @@ async function removeContent(pageId: string): Promise<void> {
       .delete(pushSubscriptions)
       .where(eq(pushSubscriptions.pageId, pageId));
     await tx.delete(apiKeys).where(eq(apiKeys.pageId, pageId));
+    await tx
+      .delete(passwordGuesses)
+      .where(like(passwordGuesses.key, `${pageId}:%`));
     await tx.delete(pages).where(eq(pages.id, pageId));
   });
 }
