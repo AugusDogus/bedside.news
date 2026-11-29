@@ -7,6 +7,7 @@ const ENTER_PATH = "/enter";
 // need the privacy policy, terms and opt-in screenshot; Telnyx posts to the
 // webhook, which authenticates by signature instead. None mention his health.
 const PUBLIC_PATHS = new Set([
+  "/",
   "/privacy",
   "/terms",
   "/sms-opt-in.png",
@@ -22,8 +23,8 @@ const PUBLIC_PATHS = new Set([
   "/pages",
   "/new",
 ]);
-// /api/posts and /api/pin authenticate with their own API key (lib/posts-api.ts).
-const PUBLIC_PREFIXES = ["/icons/", "/api/posts", "/api/pin", "/api/auth/"];
+// /api/pages authenticates with its own API key (lib/posts-api.ts).
+const PUBLIC_PREFIXES = ["/icons/", "/api/pages/", "/api/auth/"];
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;

@@ -1,5 +1,5 @@
 import "server-only";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
 import { photos, posts, type Post } from "@/db/schema";
@@ -14,31 +14,41 @@ export type { Post };
 export type PostWithPhotos = Post & { photos: PhotoMeta[] };
 export type { PostInput, PostInputError } from "@/lib/post-input";
 
-// Cache tag for the post list. Expire it after any write so readers see the change.
-const TAG = "posts";
+// Cache tag for a page's post list. Expire it after any write so readers see
+// the change. Photo changes expire it too, since photos are listed with posts.
+const tagFor = (pageId: string) => `posts:${pageId}`;
 
-// Cached so the list is prerendered into the page shell and served without a
-// database round trip. Kept until a write expires the tag.
-// Photo changes expire the same tag, since photos are listed with their posts.
-async function listNewestFirst(): Promise<PostWithPhotos[]> {
+// Cached so the list is served without a database round trip. Kept until a
+// write expires the tag.
+async function listNewestFirst(pageId: string): Promise<PostWithPhotos[]> {
   "use cache";
   cacheLife("max");
-  cacheTag(TAG);
+  cacheTag(tagFor(pageId));
   const rows = await db
     .select()
     .from(posts)
+    .where(eq(posts.pageId, pageId))
     .orderBy(desc(posts.createdAt), desc(posts.id));
   const byPost = await Photos.listForPosts(rows.map((post) => post.id));
   return rows.map((post) => ({ ...post, photos: byPost.get(post.id) ?? [] }));
 }
 
-async function get(id: number): Promise<PostWithPhotos | undefined> {
-  const rows = await db.select().from(posts).where(eq(posts.id, id));
+// Every lookup and write below is scoped to a page, so an id from one page
+// can't reach another page's posts.
+const onPage = (pageId: string, id: number) =>
+  and(eq(posts.pageId, pageId), eq(posts.id, id));
+
+async function get(
+  pageId: string,
+  id: number,
+): Promise<PostWithPhotos | undefined> {
+  const rows = await db.select().from(posts).where(onPage(pageId, id));
   return rows[0] && { ...rows[0], photos: await Photos.listForPost(id) };
 }
 
 // Saves the post and its photos together, so a failed photo leaves no half-made post.
 async function create(
+  pageId: string,
   input: Pick<CreatePostInput, "title" | "body"> & { createdAt?: Date | null },
   newPhotos: NewPhoto[] = [],
 ): Promise<PostWithPhotos> {
@@ -46,6 +56,7 @@ async function create(
     const [row] = await tx
       .insert(posts)
       .values({
+        pageId,
         title: input.title,
         body: input.body,
         ...(input.createdAt ? { createdAt: input.createdAt } : {}),
@@ -63,31 +74,33 @@ async function create(
 }
 
 async function update(
+  pageId: string,
   id: number,
   changes: UpdatePostInput,
 ): Promise<Post | undefined> {
   const [row] = await db
     .update(posts)
     .set(changes)
-    .where(eq(posts.id, id))
+    .where(onPage(pageId, id))
     .returning();
   return row;
 }
 
 // Deletes the post's photos explicitly too, in case foreign keys aren't enforced.
-async function remove(id: number): Promise<boolean> {
+async function remove(pageId: string, id: number): Promise<boolean> {
   return db.transaction(async (tx) => {
-    await tx.delete(photos).where(eq(photos.postId, id));
     const deleted = await tx
       .delete(posts)
-      .where(eq(posts.id, id))
+      .where(onPage(pageId, id))
       .returning({ id: posts.id });
-    return deleted.length > 0;
+    if (deleted.length === 0) return false;
+    await tx.delete(photos).where(eq(photos.postId, id));
+    return true;
   });
 }
 
 export const Posts = {
-  tag: TAG,
+  tagFor,
   parse: PostInput.fromForm,
   listNewestFirst,
   get,

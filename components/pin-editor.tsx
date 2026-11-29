@@ -36,16 +36,18 @@ const textButton =
 
 // For posters: edits the pinned card, or pins one when there's none.
 export function PinEditor({
+  slug,
   pin,
   posts,
 }: {
+  slug: string;
   pin: PinDraft | null;
   posts: PostOption[];
 }) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(
     async (prev: PinFormState, formData: FormData) => {
-      const next = await savePin(prev, formData);
+      const next = await savePin(slug, prev, formData);
       if (next.status === "saved") setOpen(false);
       return next;
     },
@@ -56,7 +58,7 @@ export function PinEditor({
 
   const remove = () =>
     startRemoving(async () => {
-      const result = await removePin();
+      const result = await removePin(slug);
       if (result.status === "error") {
         setRemoveError(result.message);
       } else {
@@ -67,13 +69,16 @@ export function PinEditor({
 
   const invalidField = state.status === "error" ? state.field : null;
   const values = state.status === "error" ? state.values : undefined;
-  const message =
-    state.status === "error" ? state.message : removeError;
+  const message = state.status === "error" ? state.message : removeError;
 
   return (
     <>
       {pin ? (
-        <button type="button" onClick={() => setOpen(true)} className={textButton}>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className={textButton}
+        >
           Edit
         </button>
       ) : (
@@ -89,7 +94,10 @@ export function PinEditor({
         </div>
       )}
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent showCloseButton={false} className="gap-0 p-6 sm:max-w-lg">
+        <DialogContent
+          showCloseButton={false}
+          className="gap-0 p-6 sm:max-w-lg"
+        >
           <DialogTitle className="font-serif text-2xl leading-tight font-medium">
             {pin ? "Pinned card" : "Pin a link"}
           </DialogTitle>

@@ -1,7 +1,9 @@
 import "server-only";
 import { createHash, timingSafeEqual } from "node:crypto";
+import { Pages, type Page } from "@/lib/pages";
 import type { PhotoMeta } from "@/lib/photo-input";
 import type { PostWithPhotos } from "@/lib/posts";
+import { Slug } from "@/lib/slug";
 
 // Helpers for the /api/posts endpoints: API-key auth and JSON responses.
 // The key (POSTS_API_TOKEN) is separate from the posting password, which is
@@ -47,6 +49,31 @@ export function checkApiToken(request: Request): Response | null {
     );
   }
   return null;
+}
+
+export type Authorized =
+  { ok: true; page: Page } | { ok: false; response: Response };
+
+// Checks the API key, then finds the page named in the URL.
+export async function authorize(
+  request: Request,
+  rawSlug: string,
+): Promise<Authorized> {
+  const denied = checkApiToken(request);
+  if (denied) return { ok: false, response: denied };
+  const slug = Slug.parse(rawSlug);
+  const page = slug === null ? null : await Pages.bySlug(slug);
+  if (page === null) {
+    return {
+      ok: false,
+      response: apiError(
+        404,
+        "page_not_found",
+        `There's no page at /${rawSlug}. Check the page address in the URL.`,
+      ),
+    };
+  }
+  return { ok: true, page };
 }
 
 // Request bodies over this size are rejected before parsing.

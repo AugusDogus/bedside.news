@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { NotificationsSetup } from "@/components/notifications-setup";
-import { Wordmark } from "@/components/wordmark";
+import { Brand } from "@/components/brand";
 import { Device } from "@/lib/device";
 import { Push } from "@/lib/push";
 
@@ -12,9 +11,7 @@ export default function NotificationsPage() {
   return (
     <main className="flex flex-1 flex-col">
       <header className="mx-auto flex h-16 w-full max-w-6xl items-center px-6">
-        <Link href="/">
-          <Wordmark />
-        </Link>
+        <Brand />
       </header>
       {process.env.NODE_ENV === "development" && <DevPreviewBar />}
       <div className="mx-auto w-full max-w-3xl px-6 pt-12 pb-24 md:pt-20">

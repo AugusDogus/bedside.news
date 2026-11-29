@@ -8,10 +8,22 @@ import type { PinInputError } from "@/lib/pin-input";
 import { Photos } from "@/lib/photos";
 import { Pins } from "@/lib/pins";
 import { Posts, type PostInput, type PostInputError } from "@/lib/posts";
+import { Pages, type Page } from "@/lib/pages";
 import { Push } from "@/lib/push";
 import { currentRole } from "@/lib/session";
+import { Slug } from "@/lib/slug";
 import { Sms } from "@/lib/sms";
 import { Subscribers } from "@/lib/subscribers";
+
+// The page a form was submitted from. Actions take the slug from the client,
+// so it's looked up again here rather than trusted.
+async function pageFrom(slug: string): Promise<Page | null> {
+  const parsed = Slug.parse(slug);
+  return parsed === null ? null : Pages.bySlug(parsed);
+}
+
+const PAGE_GONE =
+  "This page no longer exists, so nothing was saved. Reload to check the address.";
 
 export type PostFormState =
   | { status: "idle" }
@@ -25,6 +37,7 @@ export type PostFormState =
   | { status: "posted" };
 
 export async function createPost(
+  slug: string,
   _prev: PostFormState,
   formData: FormData,
 ): Promise<PostFormState> {
@@ -48,6 +61,11 @@ export async function createPost(
     };
   }
 
+  const page = await pageFrom(slug);
+  if (page === null) {
+    return { status: "error", message: PAGE_GONE, field: null, values };
+  }
+
   const parsed = Posts.parse(formData);
   if (!parsed.ok) {
     return {
@@ -69,7 +87,7 @@ export async function createPost(
   }
 
   try {
-    await Posts.create(parsed.value, photos.value);
+    await Posts.create(page.id, parsed.value, photos.value);
   } catch (error) {
     console.error("createPost: inserting post into Turso failed", error);
     return {
@@ -81,7 +99,7 @@ export async function createPost(
     };
   }
 
-  updateTag(Posts.tag);
+  updateTag(Posts.tagFor(page.id));
   const notify = formData.get("notify") === "on";
   await trackServerEvent("Post published", { notify });
   if (notify) {
@@ -108,7 +126,10 @@ export type PinFormState =
     }
   | { status: "saved" };
 
-export type PinFormValues = Record<"title" | "subtitle" | "url" | "postId", string>;
+export type PinFormValues = Record<
+  "title" | "subtitle" | "url" | "postId",
+  string
+>;
 
 async function requirePoster(): Promise<PinFormState | null> {
   const role = await currentRole();
@@ -124,6 +145,7 @@ async function requirePoster(): Promise<PinFormState | null> {
 }
 
 export async function savePin(
+  slug: string,
   _prev: PinFormState,
   formData: FormData,
 ): Promise<PinFormState> {
@@ -136,6 +158,10 @@ export async function savePin(
     url: String(formData.get("url") ?? ""),
     postId: String(formData.get("postId") ?? ""),
   };
+  const page = await pageFrom(slug);
+  if (page === null) {
+    return { status: "error", message: PAGE_GONE, field: null, values };
+  }
   const parsed = Pins.parseForm(formData);
   if (!parsed.ok) {
     return {
@@ -146,7 +172,7 @@ export async function savePin(
     };
   }
   try {
-    await Pins.set(parsed.value);
+    await Pins.set(page.id, parsed.value);
   } catch (error) {
     console.error("savePin: writing pin to Turso failed", error);
     return {
@@ -157,15 +183,19 @@ export async function savePin(
       values,
     };
   }
-  updateTag(Pins.tag);
+  updateTag(Pins.tagFor(page.id));
   return { status: "saved" };
 }
 
-export async function removePin(): Promise<PinFormState> {
+export async function removePin(slug: string): Promise<PinFormState> {
   const denied = await requirePoster();
   if (denied) return denied;
+  const page = await pageFrom(slug);
+  if (page === null) {
+    return { status: "error", message: PAGE_GONE, field: null };
+  }
   try {
-    await Pins.clear();
+    await Pins.clear(page.id);
   } catch (error) {
     console.error("removePin: deleting pin from Turso failed", error);
     return {
@@ -175,6 +205,6 @@ export async function removePin(): Promise<PinFormState> {
       field: null,
     };
   }
-  updateTag(Pins.tag);
+  updateTag(Pins.tagFor(page.id));
   return { status: "saved" };
 }

@@ -28,14 +28,21 @@ export const pages = sqliteTable("pages", {
 
 export type PageRow = typeof pages.$inferSelect;
 
-export const posts = sqliteTable("posts", {
-  id: integer("id").primaryKey({ autoIncrement: true }),
-  title: text("title").notNull(),
-  body: text("body").notNull(),
-  createdAt: integer("created_at", { mode: "timestamp_ms" })
-    .notNull()
-    .$defaultFn(() => new Date()),
-});
+export const posts = sqliteTable(
+  "posts",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    pageId: text("page_id")
+      .notNull()
+      .references(() => pages.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    body: text("body").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (table) => [index("posts_page_id_idx").on(table.pageId)],
+);
 
 export type Post = typeof posts.$inferSelect;
 export type NewPost = typeof posts.$inferInsert;
@@ -62,9 +69,11 @@ export const photos = sqliteTable(
 
 export type PhotoRow = typeof photos.$inferSelect;
 
-// The card pinned above the timeline. At most one row: id is always 1.
+// The card pinned above a page's timeline. At most one per page.
 export const pins = sqliteTable("pins", {
-  id: integer("id").primaryKey(),
+  pageId: text("page_id")
+    .primaryKey()
+    .references(() => pages.id, { onDelete: "cascade" }),
   title: text("title").notNull(),
   subtitle: text("subtitle").notNull(),
   url: text("url").notNull(),

@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { photos } from "@/db/schema";
+import { photos, posts } from "@/db/schema";
 import { PhotoImage, type EncodedPhoto } from "@/lib/photo-image";
 import {
   PhotoInput,
@@ -55,13 +55,21 @@ function rows(postId: number, newPhotos: NewPhoto[]) {
   return newPhotos.map((photo) => ({ postId, createdAt, ...photo }));
 }
 
-async function add(postId: number, newPhotos: NewPhoto[]): Promise<PhotoMeta[]> {
+async function add(
+  postId: number,
+  newPhotos: NewPhoto[],
+): Promise<PhotoMeta[]> {
   if (newPhotos.length === 0) return [];
-  return db.insert(photos).values(rows(postId, newPhotos)).returning(metaColumns);
+  return db
+    .insert(photos)
+    .values(rows(postId, newPhotos))
+    .returning(metaColumns);
 }
 
 // Photos for the given posts, grouped by post id, in upload order.
-async function listForPosts(postIds: number[]): Promise<Map<number, PhotoMeta[]>> {
+async function listForPosts(
+  postIds: number[],
+): Promise<Map<number, PhotoMeta[]>> {
   const byPost = new Map<number, PhotoMeta[]>();
   if (postIds.length === 0) return byPost;
   const found = await db
@@ -79,12 +87,18 @@ async function listForPost(postId: number): Promise<PhotoMeta[]> {
   return (await listForPosts([postId])).get(postId) ?? [];
 }
 
+// The image and the page it belongs to, so the caller can check access.
 async function getImage(
   id: number,
-): Promise<{ data: Buffer; contentType: string } | undefined> {
+): Promise<{ data: Buffer; contentType: string; pageId: string } | undefined> {
   const found = await db
-    .select({ data: photos.data, contentType: photos.contentType })
+    .select({
+      data: photos.data,
+      contentType: photos.contentType,
+      pageId: posts.pageId,
+    })
     .from(photos)
+    .innerJoin(posts, eq(posts.id, photos.postId))
     .where(eq(photos.id, id));
   return found[0];
 }

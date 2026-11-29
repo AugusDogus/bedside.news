@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { LegalPage } from "@/components/legal-page";
 import { SMS_BRAND } from "@/lib/sms-text";
 
@@ -34,9 +35,9 @@ export default function TermsPage() {
       <h2>Privacy</h2>
       <p>
         See our{" "}
-        <a href="/privacy" className="underline underline-offset-2">
+        <Link href="/privacy" className="underline underline-offset-2">
           Privacy Policy
-        </a>
+        </Link>
         . We will not share your mobile information with third parties for
         promotional or marketing purposes.
       </p>

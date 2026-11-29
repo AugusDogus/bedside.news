@@ -7,38 +7,37 @@ import { PinInput } from "@/lib/pin-input";
 
 export type { Pin };
 
-// Cache tag for the pinned card. Expire it after any write.
-const TAG = "pin";
-const PIN_ID = 1;
+// Cache tag for a page's pinned card. Expire it after any write.
+const tagFor = (pageId: string) => `pin:${pageId}`;
 
-async function get(): Promise<Pin | null> {
+async function get(pageId: string): Promise<Pin | null> {
   "use cache";
   cacheLife("max");
-  cacheTag(TAG);
-  const rows = await db.select().from(pins).where(eq(pins.id, PIN_ID));
+  cacheTag(tagFor(pageId));
+  const rows = await db.select().from(pins).where(eq(pins.pageId, pageId));
   return rows[0] ?? null;
 }
 
-async function set(input: PinInput): Promise<Pin> {
+async function set(pageId: string, input: PinInput): Promise<Pin> {
   const values = { ...input, updatedAt: new Date() };
   const [row] = await db
     .insert(pins)
-    .values({ id: PIN_ID, ...values })
-    .onConflictDoUpdate({ target: pins.id, set: values })
+    .values({ pageId, ...values })
+    .onConflictDoUpdate({ target: pins.pageId, set: values })
     .returning();
   return row;
 }
 
-async function clear(): Promise<boolean> {
+async function clear(pageId: string): Promise<boolean> {
   const deleted = await db
     .delete(pins)
-    .where(eq(pins.id, PIN_ID))
-    .returning({ id: pins.id });
+    .where(eq(pins.pageId, pageId))
+    .returning({ pageId: pins.pageId });
   return deleted.length > 0;
 }
 
 export const Pins = {
-  tag: TAG,
+  tagFor,
   parseForm: PinInput.fromForm,
   parseApi: PinInput.parseApi,
   get,

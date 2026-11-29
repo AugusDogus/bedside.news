@@ -4,29 +4,30 @@ import { Photos } from "@/lib/photos";
 import { Posts } from "@/lib/posts";
 import {
   apiError,
-  checkApiToken,
+  authorize,
   isMultipart,
   parseId,
   photoJson,
   readForm,
 } from "@/lib/posts-api";
 
-// POST /api/posts/:id/photos: add photos to a post.
+// POST /api/pages/:slug/posts/:id/photos: add photos to a post.
 // multipart/form-data with "photo" files and optional "alt" texts in the same order.
 export async function POST(
   request: Request,
-  ctx: RouteContext<"/api/posts/[id]/photos">,
+  ctx: RouteContext<"/api/pages/[slug]/posts/[id]/photos">,
 ): Promise<Response> {
-  const denied = checkApiToken(request);
-  if (denied) return denied;
-  const { id: rawId } = await ctx.params;
+  const { slug, id: rawId } = await ctx.params;
+  const authorized = await authorize(request, slug);
+  if (!authorized.ok) return authorized.response;
+  const { page } = authorized;
   const id = parseId(rawId);
-  const post = id === null ? undefined : await Posts.get(id);
+  const post = id === null ? undefined : await Posts.get(page.id, id);
   if (!post) {
     return apiError(
       404,
       "not_found",
-      `No post with id ${rawId}. List posts with GET /api/posts to find the right id.`,
+      `No post with id ${rawId} on this page. List posts with GET /api/pages/${slug}/posts to find the right id.`,
     );
   }
   if (!isMultipart(request)) {
@@ -49,7 +50,12 @@ export async function POST(
     );
   }
   if (parsed.value.length === 0) {
-    return apiError(422, "invalid_photo", 'Attach at least one "photo" file.', "photo");
+    return apiError(
+      422,
+      "invalid_photo",
+      'Attach at least one "photo" file.',
+      "photo",
+    );
   }
   if (post.photos.length + parsed.value.length > PHOTO_LIMITS.perPost) {
     return apiError(
@@ -64,13 +70,16 @@ export async function POST(
   try {
     saved = await Photos.add(post.id, parsed.value);
   } catch (error) {
-    console.error(`POST /api/posts/${post.id}/photos: inserting into Turso failed`, error);
+    console.error(
+      `POST /api/pages/${slug}/posts/${post.id}/photos: inserting into Turso failed`,
+      error,
+    );
     return apiError(
       500,
       "save_failed",
       "The photos couldn't be saved, so the post is unchanged. Try again in a moment.",
     );
   }
-  revalidateTag(Posts.tag, { expire: 0 });
+  revalidateTag(Posts.tagFor(page.id), { expire: 0 });
   return Response.json({ photos: saved.map(photoJson) }, { status: 201 });
 }

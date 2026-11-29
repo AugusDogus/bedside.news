@@ -6,7 +6,7 @@ import { Posts } from "@/lib/posts";
 import { Photos, type NewPhoto } from "@/lib/photos";
 import {
   apiError,
-  checkApiToken,
+  authorize,
   isMultipart,
   postJson,
   readForm,
@@ -16,11 +16,14 @@ import { Push } from "@/lib/push";
 import { Sms } from "@/lib/sms";
 import { Subscribers } from "@/lib/subscribers";
 
-// GET /api/posts: every post, newest first, with ids for editing.
-export async function GET(request: Request): Promise<Response> {
-  const denied = checkApiToken(request);
-  if (denied) return denied;
-  const posts = await Posts.listNewestFirst();
+// GET /api/pages/:slug/posts: every post, newest first, with ids for editing.
+export async function GET(
+  request: Request,
+  ctx: RouteContext<"/api/pages/[slug]/posts">,
+): Promise<Response> {
+  const authorized = await authorize(request, (await ctx.params).slug);
+  if (!authorized.ok) return authorized.response;
+  const posts = await Posts.listNewestFirst(authorized.page.id);
   return Response.json({ posts: posts.map(postJson) });
 }
 
@@ -29,7 +32,8 @@ export async function GET(request: Request): Promise<Response> {
 async function readCreate(
   request: Request,
 ): Promise<
-  { ok: true; json: unknown; photos: NewPhoto[] } | { ok: false; response: Response }
+  | { ok: true; json: unknown; photos: NewPhoto[] }
+  | { ok: false; response: Response }
 > {
   if (!isMultipart(request)) {
     const body = await readJson(request);
@@ -70,12 +74,16 @@ async function readCreate(
   return { ok: true, json, photos: photos.value };
 }
 
-// POST /api/posts: create a post.
+// POST /api/pages/:slug/posts: create a post.
 // Body: { title, body?, createdAt? (ISO with timezone), notify? (default false) },
 // or multipart/form-data to attach photos (see readCreate).
-export async function POST(request: Request): Promise<Response> {
-  const denied = checkApiToken(request);
-  if (denied) return denied;
+export async function POST(
+  request: Request,
+  ctx: RouteContext<"/api/pages/[slug]/posts">,
+): Promise<Response> {
+  const authorized = await authorize(request, (await ctx.params).slug);
+  if (!authorized.ok) return authorized.response;
+  const { page } = authorized;
 
   const body = await readCreate(request);
   if (!body.ok) return body.response;
@@ -91,9 +99,12 @@ export async function POST(request: Request): Promise<Response> {
 
   let post;
   try {
-    post = await Posts.create(input.value, body.photos);
+    post = await Posts.create(page.id, input.value, body.photos);
   } catch (error) {
-    console.error("POST /api/posts: inserting post into Turso failed", error);
+    console.error(
+      `POST /api/pages/${page.slug}/posts: inserting post into Turso failed`,
+      error,
+    );
     return apiError(
       500,
       "save_failed",
@@ -102,7 +113,7 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   // Expire immediately so the next page load shows the new post.
-  revalidateTag(Posts.tag, { expire: 0 });
+  revalidateTag(Posts.tagFor(page.id), { expire: 0 });
   await trackServerEvent("Post published", {
     notify: input.value.notify,
     via: "api",

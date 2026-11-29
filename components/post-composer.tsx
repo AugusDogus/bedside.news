@@ -20,7 +20,13 @@ import { POST_LIMITS } from "@/lib/post-limits";
 const initialState: PostFormState = { status: "idle" };
 
 // canNotify: whether push or texting is configured, so the "notify" option is offered.
-export function PostComposer({ canNotify }: { canNotify: boolean }) {
+export function PostComposer({
+  slug,
+  canNotify,
+}: {
+  slug: string;
+  canNotify: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [state, action, pending] = useActionState(
     async (prev: PostFormState, formData: FormData) => {
@@ -36,7 +42,7 @@ export function PostComposer({ canNotify }: { canNotify: boolean }) {
           },
         } satisfies PostFormState;
       }
-      const next = await createPost(prev, prepared.value);
+      const next = await createPost(slug, prev, prepared.value);
       if (next.status === "posted") setOpen(false);
       return next;
     },
@@ -64,7 +70,7 @@ export function PostComposer({ canNotify }: { canNotify: boolean }) {
             New update
           </DialogTitle>
           <DialogDescription className="mt-1">
-            Everyone with the site password will see this.
+            Everyone with the page password will see this.
           </DialogDescription>
           <form action={action} className="mt-6 flex flex-col gap-5">
             <div className="flex flex-col gap-2">
