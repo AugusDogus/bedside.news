@@ -27,9 +27,12 @@ export const signInMethods = {
 } as const;
 export type SignInMethods = typeof signInMethods;
 
-// Reads BETTER_AUTH_SECRET and BETTER_AUTH_URL from the environment.
+// Reads BETTER_AUTH_SECRET from the environment. The address comes from
+// SiteUrl, so preview deployments work without BETTER_AUTH_URL.
 export const auth = betterAuth({
   appName: "Bedside News",
+  baseURL: SiteUrl.origin(),
+  trustedOrigins: SiteUrl.deploymentOrigins(),
   database: drizzleAdapter(db, { provider: "sqlite", schema }),
   emailAndPassword: { enabled: true, minPasswordLength: 10 },
   socialProviders: google ? { google } : {},

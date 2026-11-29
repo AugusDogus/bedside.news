@@ -72,15 +72,15 @@ curl -H "$H" -X PUT -d '{"title":"…","url":"https://…","postId":42}' $API/pi
 ## Deploying to Vercel
 
 1. Push this repo to GitHub and import it as a Vercel project.
-2. Add the Turso integration (Storage tab) and connect a database. It sets `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`.
-3. Set `BETTER_AUTH_SECRET` and `BETTER_AUTH_URL` (the site's public address, e.g. `https://bedside.news`), plus any optional variables from `.env.example`.
+2. Add the Turso integration (Storage tab). Connect one database to Production and a separate one to Preview and Development, so preview deployments never touch real pages. Each sets `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` for its environments.
+3. Set `BETTER_AUTH_SECRET` everywhere and `BETTER_AUTH_URL` (the site's public address, e.g. `https://bedside.news`) for Production, plus any optional variables from `.env.example`. Preview deployments use their Vercel addresses instead of `BETTER_AUTH_URL`.
 4. Push the schema to the production database, passing its credentials in the shell (copy them from the Vercel project's environment variables):
 
    ```sh
    TURSO_DATABASE_URL=libsql://… TURSO_AUTH_TOKEN=… bun run db:push
    ```
 
-   Do this again whenever the schema changes, before deploying code that needs it.
+   Do the same for the preview database. Do this again whenever the schema changes, before deploying code that needs it.
 5. Add the domain, then redeploy.
 
 Google sign-in needs an OAuth client with the redirect URI `<BETTER_AUTH_URL>/api/auth/callback/google`.
