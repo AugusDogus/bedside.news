@@ -40,6 +40,11 @@ export const auth = betterAuth({
   emailAndPassword: { enabled: true, minPasswordLength: 10 },
   socialProviders: google ? { google } : {},
   rateLimit: { enabled: true, storage: "database" },
+  // Page names and addresses only change through the app (lib/pages.ts
+  // updateSettings, which checks them and never changes the address), so
+  // nobody can rename a page or take over another address through Better
+  // Auth's own endpoint.
+  disabledPaths: ["/organization/update"],
   // Names show in invitation emails and settings, so they're kept to one
   // short line however they arrive (sign-up form, Google, API).
   databaseHooks: {
@@ -62,6 +67,10 @@ export const auth = betterAuth({
     // which also saves the page's settings.
     organization({
       creatorRole: "owner",
+      // Only the server makes pages (Pages.create, with no session, which
+      // Better Auth treats as a system action), so people can't claim
+      // addresses through /organization/create.
+      allowUserToCreateOrganization: false,
       // With email on, accepting needs a verified address (an emailed
       // sign-in link verifies it), so a stranger who signs up with the
       // invited address first can't take the invitation. Without email
