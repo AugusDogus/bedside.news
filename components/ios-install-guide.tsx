@@ -11,7 +11,6 @@ import {
   FileSearch,
   Glasses,
   Hand,
-  Hospital,
   Plus,
   Share,
   SquarePlus,
@@ -27,6 +26,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { BedMark } from "@/lib/bed-mark";
 import { cn } from "@/lib/utils";
 
 // The page being installed, as the walkthrough shows it.
@@ -664,7 +664,7 @@ function AppIcon({ className }: { className?: string }) {
         className,
       )}
     >
-      <Hospital className="size-[58%] text-[#f8f7f4]" strokeWidth={2} />
+      <BedMark className="size-[90%]" />
     </span>
   );
 }

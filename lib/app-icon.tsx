@@ -1,12 +1,13 @@
 import { ImageResponse } from "next/og";
-import { PAGE_BACKGROUND, PageColor } from "@/lib/page-color";
+import { BedMark } from "@/lib/bed-mark";
+import { PageColor } from "@/lib/page-color";
 
-// Home Screen and notification icons: the Lucide "hospital" glyph (ISC
-// license) on the page's color. Square and full-bleed, since iOS and Android
-// round the corners themselves.
+// Home Screen and notification icons: the Bedside News mark (lib/bed-mark) on
+// the page's color. Square and full-bleed, since iOS and Android round the
+// corners themselves.
 
-// "favicon" is the browser tab icon: small, with its own rounded corners and a
-// heavier stroke so the glyph survives at 16 to 32 pixels.
+// "favicon" is the browser tab icon: small, with its own rounded corners and
+// the mark filling it so it survives at 16 to 32 pixels.
 export const APP_ICON_VARIANTS = [
   "192",
   "512",
@@ -35,9 +36,10 @@ function parseVariant(value: string): AppIconVariant | null {
 function response(variant: AppIconVariant, color: PageColor): ImageResponse {
   const size = SIZES[variant];
   const favicon = variant === "favicon";
-  // Maskable icons get cropped to a circle, so the glyph stays in the middle.
+  // Maskable icons get cropped to a circle, so the mark stays in the middle.
+  // The tab icon is tiny, so the mark fills its tile.
   const glyph = Math.round(
-    size * (variant === "maskable" ? 0.42 : favicon ? 0.66 : 0.54),
+    size * (variant === "maskable" ? 0.66 : favicon ? 1 : 0.9),
   );
   return new ImageResponse(
     <div
@@ -51,22 +53,7 @@ function response(variant: AppIconVariant, color: PageColor): ImageResponse {
         borderRadius: favicon ? size * 0.22 : 0,
       }}
     >
-      <svg
-        width={glyph}
-        height={glyph}
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke={PAGE_BACKGROUND.light}
-        strokeWidth={favicon ? "2.5" : "2"}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M12 7v4" />
-        <path d="M14 21v-3a2 2 0 0 0-4 0v3" />
-        <path d="M14 9h-4" />
-        <path d="M18 11h2a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2h2" />
-        <path d="M18 21V5a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16" />
-      </svg>
+      <BedMark size={glyph} />
     </div>,
     {
       width: size,
