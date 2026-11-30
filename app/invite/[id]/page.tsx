@@ -4,9 +4,11 @@ import { Suspense, type ReactNode } from "react";
 import { AuthShell } from "@/components/auth-shell";
 import { SignOutButton } from "@/components/sign-out-button";
 import { Account } from "@/lib/account";
+import { Email } from "@/lib/email";
 import { Members, type InvitationDetails } from "@/lib/members";
 import { ReturnPath } from "@/lib/return-path";
 import { AcceptButton } from "./accept-button";
+import { VerifyEmailButton } from "./verify-email-button";
 
 export const metadata: Metadata = { title: "Invitation" };
 
@@ -106,6 +108,21 @@ async function Invitation({ id }: { id: string }) {
           {account.email}. Sign out, then sign in with {details.email}.
         </Lead>
         <SignOutButton redirectTo={ReturnPath.signInHref("/login", here)} />
+      </div>
+    );
+  }
+
+  // Matches auth.ts: with email on, Better Auth only accepts from a
+  // verified address.
+  if (Email.isEnabled() && !account.emailVerified) {
+    return (
+      <div className="flex flex-col gap-6">
+        {intro}
+        <Lead>
+          First, confirm that {details.email} is yours. We&apos;ll email it a
+          sign-in link that brings you back here to accept.
+        </Lead>
+        <VerifyEmailButton email={details.email} returnTo={here} />
       </div>
     );
   }

@@ -62,6 +62,12 @@ export const auth = betterAuth({
     // which also saves the page's settings.
     organization({
       creatorRole: "owner",
+      // With email on, accepting needs a verified address (an emailed
+      // sign-in link verifies it), so a stranger who signs up with the
+      // invited address first can't take the invitation. Without email
+      // there's no way to verify, and the invitation link itself is the
+      // secret (README.md).
+      requireEmailVerificationOnInvitation: Email.isEnabled(),
       invitationExpiresIn: INVITATION_EXPIRES_IN_DAYS * 24 * 60 * 60,
       // No sendInvitationEmail: the settings page emails invitations itself
       // (lib/invitations.ts), so it can rate-limit them and tell the inviter

@@ -39,7 +39,7 @@ Run `bun test`, `bunx tsc --noEmit` and `bun run lint` before pushing.
 - **Members** sign in with an account and can post. Owners and admins also change settings, invite people and manage API keys. Owners can delete the page.
 - **Readers** don't need an account. They enter the page's password, which sets a cookie for that page only. Changing the password signs every reader out.
 - **Sign-in** is email and password. Google sign-in appears when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set; emailed sign-in links appear when email is configured.
-- **Invitations** are links (`/invite/<id>`) the inviter can copy from settings. With email configured, they're also emailed. The invitee signs in with the invited email to accept.
+- **Invitations** are links (`/invite/<id>`) the inviter can copy from settings. With email configured, they're also emailed. The invitee signs in with the invited email to accept. With email configured, they must also prove they own it: the invitation page sends a sign-in link to the invited address if their account isn't verified yet. Without email there's no way to verify an address, so an invitation link works for anyone who signs up with the invited address first. Treat it like a password and share it only with the person invited.
 
 ## Email (optional)
 

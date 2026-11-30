@@ -26,6 +26,16 @@ export async function acceptInvitation(
     });
   } catch (error) {
     console.error(`acceptInvitation(${invitationId}) failed`, error);
+    if (
+      error instanceof APIError &&
+      error.body?.code ===
+        "EMAIL_VERIFICATION_REQUIRED_BEFORE_ACCEPTING_OR_REJECTING_INVITATION"
+    ) {
+      return {
+        status: "error",
+        message: `Confirm that ${details.email} is yours first: reload this page and use "Email me a sign-in link". Nothing changed.`,
+      };
+    }
     return {
       status: "error",
       message:
