@@ -65,6 +65,8 @@ curl -H "$H" -X PUT -d '{"title":"…","url":"https://…","postId":42}' $API/pi
 
 - `createdAt` is optional (defaults to now) and must include a timezone. `notify` (create only) defaults to `false`. A create answers `emailPaused: true` when `notify` was set but subscribers weren't emailed because the monthly email budget is used up (devices are still notified).
 - Unknown fields are rejected. Errors are `{ "error": { "code", "message", "field" } }`.
+- A page can publish 50 posts a day, from the site and the API together. Past that, creating a post answers `429` with code `too_many_posts` and a `Retry-After` header.
+- One account can own at most 5 pages.
 - Changes show on the page immediately; editing never re-sends notifications.
 - Bodies are plain text, but `[text](https://…)` renders as a link (http and https only).
 

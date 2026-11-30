@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, like } from "drizzle-orm";
+import { and, count, eq, inArray, like } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
 import {
@@ -191,8 +191,21 @@ async function removeContent(pageId: string): Promise<void> {
   });
 }
 
+// Pages one account can own, so one account can't take many addresses.
+export const PAGES_PER_ACCOUNT = 5;
+
 export type CreatePageResult =
-  { ok: true; page: Page } | { ok: false; detail: string };
+  | { ok: true; page: Page }
+  | { ok: false; reason: "limit_reached" }
+  | { ok: false; reason: "failed"; detail: string };
+
+async function ownedCount(userId: string): Promise<number> {
+  const [row] = await db
+    .select({ count: count() })
+    .from(member)
+    .where(and(eq(member.userId, userId), eq(member.role, "owner")));
+  return row?.count ?? 0;
+}
 
 // Creates the organization with the account as its owner, then the page's
 // settings. Removes the organization again if the settings can't be saved,
@@ -201,6 +214,9 @@ async function create(
   ownerId: string,
   input: PageSettingsInput,
 ): Promise<CreatePageResult> {
+  if ((await ownedCount(ownerId)) >= PAGES_PER_ACCOUNT) {
+    return { ok: false, reason: "limit_reached" };
+  }
   const slug = await freeSlug(input.name);
   let organizationId: string;
   try {
@@ -211,6 +227,7 @@ async function create(
   } catch (error) {
     return {
       ok: false,
+      reason: "failed",
       detail: `createOrganization(${slug}) failed: ${error instanceof Error ? error.message : String(error)}`,
     };
   }
@@ -227,6 +244,7 @@ async function create(
     await db.delete(organization).where(eq(organization.id, organizationId));
     return {
       ok: false,
+      reason: "failed",
       detail: `Saving settings for page ${organizationId} failed, so it was removed: ${error instanceof Error ? error.message : String(error)}`,
     };
   }

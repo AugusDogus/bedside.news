@@ -6,7 +6,12 @@ import { trackServerEvent } from "@/lib/analytics";
 import type { PinInputError } from "@/lib/pin-input";
 import { Photos } from "@/lib/photos";
 import { Pins } from "@/lib/pins";
-import { Posts, type PostInput, type PostInputError } from "@/lib/posts";
+import {
+  POSTS_PER_DAY,
+  Posts,
+  type PostInput,
+  type PostInputError,
+} from "@/lib/posts";
 import { Pages, type Page } from "@/lib/pages";
 import { Push } from "@/lib/push";
 import { Email } from "@/lib/email";
@@ -80,6 +85,16 @@ export async function createPost(
     return {
       status: "error",
       message: `${photos.error.message} Pick the photos again before posting.`,
+      field: null,
+      values,
+    };
+  }
+
+  const withinLimit = await Posts.countNew(page.id);
+  if (!withinLimit.ok) {
+    return {
+      status: "error",
+      message: `This page has had ${POSTS_PER_DAY.limit} updates in the last day, the most it can have, so this one wasn't posted. Your text is still here. Try again in ${withinLimit.retryAfterMinutes} ${withinLimit.retryAfterMinutes === 1 ? "minute" : "minutes"}.`,
       field: null,
       values,
     };

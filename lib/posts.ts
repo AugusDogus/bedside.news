@@ -2,6 +2,7 @@ import "server-only";
 import { and, desc, eq } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { db } from "@/db";
+import { RateCounter, type RateCheck, type RateRule } from "@/lib/rate-counter";
 import { photos, posts, type Post } from "@/db/schema";
 import { Photos, type NewPhoto, type PhotoMeta } from "@/lib/photos";
 import {
@@ -13,6 +14,17 @@ import {
 export type { Post };
 export type PostWithPhotos = Post & { photos: PhotoMeta[] };
 export type { PostInput, PostInputError } from "@/lib/post-input";
+
+// Posts one page can publish a day, from the site and the API together.
+export const POSTS_PER_DAY: RateRule = {
+  limit: 50,
+  windowMs: 24 * 60 * 60 * 1000,
+};
+
+// Counts a new post toward the page's daily limit. Call before create.
+function countNew(pageId: string): Promise<RateCheck> {
+  return RateCounter.hit(db, `posts:${pageId}`, POSTS_PER_DAY);
+}
 
 // Cache tag for a page's post list. Expire it after any write so readers see
 // the change. Photo changes expire it too, since photos are listed with posts.
@@ -104,6 +116,7 @@ export const Posts = {
   parse: PostInput.fromForm,
   listNewestFirst,
   get,
+  countNew,
   create,
   update,
   remove,

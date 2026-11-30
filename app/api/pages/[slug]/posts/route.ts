@@ -2,7 +2,7 @@ import { revalidateTag } from "next/cache";
 import { after } from "next/server";
 import { trackServerEvent } from "@/lib/analytics";
 import { PostInput } from "@/lib/post-input";
-import { Posts } from "@/lib/posts";
+import { POSTS_PER_DAY, Posts } from "@/lib/posts";
 import { Photos, type NewPhoto } from "@/lib/photos";
 import {
   apiError,
@@ -95,6 +95,17 @@ export async function POST(
       input.error.message,
       input.error.field,
     );
+  }
+
+  const allowed = await Posts.countNew(page.id);
+  if (!allowed.ok) {
+    const response = apiError(
+      429,
+      "too_many_posts",
+      `This page has had ${POSTS_PER_DAY.limit} posts in the last day, the most it can have, so nothing was published. Try again in ${allowed.retryAfterMinutes} ${allowed.retryAfterMinutes === 1 ? "minute" : "minutes"}.`,
+    );
+    response.headers.set("Retry-After", String(allowed.retryAfterMinutes * 60));
+    return response;
   }
 
   let post;

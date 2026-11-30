@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { Account } from "@/lib/account";
 import { trackServerEvent } from "@/lib/analytics";
 import { PageDraft, type PageDraftError } from "@/lib/page-draft";
-import { Pages } from "@/lib/pages";
+import { PAGES_PER_ACCOUNT, Pages } from "@/lib/pages";
 import { Posts } from "@/lib/posts";
 import { SiteUrl } from "@/lib/site-url";
 
@@ -34,6 +34,12 @@ export async function publishPage(rawDraft: unknown): Promise<PublishState> {
   if (!draft.ok) return { status: "invalid", error: draft.error };
 
   const created = await Pages.create(account.id, draft.value.settings);
+  if (!created.ok && created.reason === "limit_reached") {
+    return {
+      status: "failed",
+      message: `You already run ${PAGES_PER_ACCOUNT} pages, the most one account can have, so this one wasn't published. Your draft is still here. Delete a page you no longer need from its settings, then try again.`,
+    };
+  }
   if (!created.ok) {
     console.error(`publishPage: ${created.detail}`);
     return {
