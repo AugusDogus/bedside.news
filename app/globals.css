@@ -199,6 +199,13 @@
   html {
     @apply font-sans;
   }
+  /* In-page links like "See how it works" glide. Next turns this off during
+     route changes (data-scroll-behavior on <html>). */
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
 }
 
 /* Dashed lines for the timeline: the vertical spine and the short branch to each entry */
