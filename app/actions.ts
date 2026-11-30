@@ -45,7 +45,9 @@ export type PostFormState =
       field: PostInputError["field"] | null;
       values: PostInput;
     }
-  | { status: "posted" };
+  // `notice` says something the poster should know, e.g. that subscribers
+  // weren't emailed.
+  | { status: "posted"; notice: string | null };
 
 export async function createPost(
   slug: string,
@@ -99,6 +101,7 @@ export async function createPost(
   updateTag(Posts.tagFor(page.id));
   const notify = formData.get("notify") === "on";
   await trackServerEvent("Post published", { notify });
+  const emailPaused = notify && (await Email.isPaused("update"));
   if (notify) {
     const title = parsed.value.title;
     // Runs after the response so the poster isn't kept waiting on push services or email.
@@ -109,7 +112,12 @@ export async function createPost(
       ]),
     );
   }
-  return { status: "posted" };
+  return {
+    status: "posted",
+    notice: emailPaused
+      ? "Your update is posted and devices with notifications on will hear about it. Email subscribers weren't emailed: Bedside News has sent as many emails as it can this month. They can still read it on the page."
+      : null,
+  };
 }
 
 export type PinFormState =

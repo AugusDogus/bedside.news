@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { SignInMethods } from "@/lib/auth";
 import { authClient } from "@/lib/auth-client";
+import { USER_NAME_MAX } from "@/lib/email-text";
 import { ReturnPath } from "@/lib/return-path";
 
 // Used on /signup, and inline on the last step of /new (see LoginForm for
@@ -69,6 +70,7 @@ export function SignupForm({
             name="name"
             autoComplete="name"
             required
+            maxLength={USER_NAME_MAX}
             className="h-10 bg-background"
           />
         </div>

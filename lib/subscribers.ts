@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { subscribers } from "@/db/schema";
 import { Email } from "@/lib/email";
 import type { EmailAddress } from "@/lib/email-address";
+import { RateCounter, type RateRule } from "@/lib/rate-counter";
 import { SiteUrl } from "@/lib/site-url";
 import { SubscriptionToken } from "@/lib/subscription-token";
 import { UpdateEmail, type EmailPage } from "@/lib/update-email";
@@ -19,9 +20,19 @@ export type EmailedPage = { id: string; slug: string; title: string };
 // form can't be used to flood someone's inbox.
 const RESEND_AFTER_MS = 10 * 60 * 1000;
 
+// Subscribe requests, so the form can't be scripted into sending
+// confirmation emails to a list of strangers. Counted per address the request
+// comes from (across pages) and per page, before anything else is checked.
+export const SUBSCRIBE_LIMITS = {
+  perIp: { limit: 5, windowMs: 60 * 60 * 1000 },
+  perPage: { limit: 30, windowMs: 24 * 60 * 60 * 1000 },
+} as const satisfies Record<string, RateRule>;
+
 export type SubscribeResult =
   | { status: "confirmation_sent" }
   | { status: "already_subscribed" }
+  | { status: "rate_limited"; retryAfterMinutes: number }
+  | { status: "email_paused" }
   | { status: "failed"; detail: string };
 
 export type LinkResult = { status: "done" } | { status: "invalid_link" };
@@ -67,7 +78,24 @@ const row = (pageId: string, email: string) =>
 async function subscribe(
   page: EmailedPage,
   email: EmailAddress,
+  clientIp: string,
 ): Promise<SubscribeResult> {
+  for (const [key, rule] of [
+    [`subscribe-ip:${clientIp}`, SUBSCRIBE_LIMITS.perIp],
+    [`subscribe-page:${page.id}`, SUBSCRIBE_LIMITS.perPage],
+  ] as const) {
+    const allowed = await RateCounter.hit(db, key, rule);
+    if (!allowed.ok) {
+      return {
+        status: "rate_limited",
+        retryAfterMinutes: allowed.retryAfterMinutes,
+      };
+    }
+  }
+  if (await Email.isPaused("subscribe_confirmation")) {
+    return { status: "email_paused" };
+  }
+
   const [existing] = await db
     .select()
     .from(subscribers)
@@ -94,8 +122,15 @@ async function subscribe(
     emailPage(page),
     confirmLink(page, email),
   );
-  const sent = await Email.send({ to: email, ...content });
-  if (!sent.ok) return { status: "failed", detail: sent.detail };
+  const sent = await Email.send("subscribe_confirmation", {
+    to: email,
+    ...content,
+  });
+  if (!sent.ok) {
+    return sent.reason === "over_budget"
+      ? { status: "email_paused" }
+      : { status: "failed", detail: sent.detail };
+  }
   return { status: "confirmation_sent" };
 }
 
@@ -160,7 +195,7 @@ async function notifyNewUpdate(
     ),
     unsubscribeUrl: oneClickLink(page, email),
   }));
-  const { sent, failures } = await Email.sendMany(messages);
+  const { sent, failures } = await Email.sendMany("update", messages);
   for (const failure of failures) {
     console.error(`Email notifyNewUpdate(${page.slug}): ${failure}`);
   }

@@ -3,8 +3,9 @@
 import { APIError } from "better-auth/api";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
+import { Account } from "@/lib/account";
 import { auth } from "@/lib/auth";
-import { Email } from "@/lib/email";
+import { Invitations, type InvitationEmailResult } from "@/lib/invitations";
 import { Pages, type Page } from "@/lib/pages";
 import { SiteUrl } from "@/lib/site-url";
 import { Viewer } from "@/lib/viewer";
@@ -16,7 +17,12 @@ import { Viewer } from "@/lib/viewer";
 export type InviteState =
   | { status: "idle" }
   | { status: "error"; message: string; email: string }
-  | { status: "invited"; email: string; link: string; emailed: boolean };
+  | {
+      status: "invited";
+      email: string;
+      link: string;
+      emailed: InvitationEmailResult["status"];
+    };
 
 export type MemberActionResult = { ok: true } | { ok: false; message: string };
 
@@ -75,18 +81,23 @@ export async function invite(
     };
   }
 
+  const inviter = await Account.current();
+  if (inviter === null) {
+    return {
+      status: "error",
+      message:
+        "You've been signed out, so no one was invited. Sign in again and retry.",
+      email,
+    };
+  }
+
+  let invitationId: string;
   try {
     const invitation = await auth.api.createInvitation({
       body: { email, role, organizationId: allowed.page.id, resend: true },
       headers: await headers(),
     });
-    revalidatePath(`/${allowed.page.slug}/settings`);
-    return {
-      status: "invited",
-      email,
-      link: SiteUrl.absolute(`/invite/${invitation.id}`),
-      emailed: Email.isEnabled(),
-    };
+    invitationId = invitation.id;
   } catch (error) {
     console.error(`invite: inviting to page ${allowed.page.id} failed`, error);
     return {
@@ -98,6 +109,16 @@ export async function invite(
       email,
     };
   }
+  revalidatePath(`/${allowed.page.slug}/settings`);
+  const link = SiteUrl.absolute(`/invite/${invitationId}`);
+  const emailed = await Invitations.send({
+    invitationId,
+    to: email,
+    link,
+    inviter: { id: inviter.id, name: inviter.name },
+    pageName: allowed.page.name,
+  });
+  return { status: "invited", email, link, emailed: emailed.status };
 }
 
 export async function cancelInvitation(

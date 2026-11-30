@@ -1,7 +1,9 @@
 import "server-only";
 import { sendEmail, sendEmailBatch } from "@nightmail/sdk";
 import { createClient, type Client } from "@nightmail/sdk/client";
+import { db } from "@/db";
 import { BRAND } from "@/lib/brand";
+import { EmailBudget, type EmailKind } from "@/lib/email-budget";
 
 // Sends email through Nightmail (nightmail.dev). Optional: until
 // NIGHTMAIL_API_KEY and EMAIL_FROM are set, features that need email
@@ -12,9 +14,14 @@ import { BRAND } from "@/lib/brand";
 // Everything is sent as transactional mail: people ask for each email
 // (sign-in links, confirmations, updates they subscribed to). Update emails
 // carry our own one-click unsubscribe link as List-Unsubscribe headers.
+//
+// Every email is counted against the monthly budget (lib/email-budget.ts)
+// first. Over budget, it isn't sent and the result says so.
 
 type EmailConfig =
   { enabled: true; client: Client; from: string } | { enabled: false };
+
+export type { EmailKind };
 
 export type EmailMessage = {
   to: string;
@@ -26,7 +33,11 @@ export type EmailMessage = {
 
 export type SendEmailResult =
   | { ok: true }
-  | { ok: false; reason: "not_configured" | "failed"; detail: string };
+  | {
+      ok: false;
+      reason: "not_configured" | "over_budget" | "failed";
+      detail: string;
+    };
 
 // Nightmail takes at most 100 messages per batch request.
 const BATCH_SIZE = 100;
@@ -97,7 +108,19 @@ function unreachable(error: unknown): SendEmailResult {
   };
 }
 
-async function send(message: EmailMessage): Promise<SendEmailResult> {
+// Counts `count` emails of `kind`, or explains why they can't be sent.
+async function reserve(
+  kind: EmailKind,
+  count: number,
+): Promise<{ ok: true } | { ok: false; detail: string }> {
+  const budget = await EmailBudget.reserve(db, kind, count);
+  if (budget.ok) return budget;
+  const detail = `Skipped ${count} ${kind} email(s): ${budget.monthlyCount} emails were already sent this month, and ${kind} emails stop at ${budget.limit} (lib/email-budget.ts).`;
+  console.warn(`Email: ${detail}`);
+  return { ok: false, detail };
+}
+
+async function deliver(message: EmailMessage): Promise<SendEmailResult> {
   if (!config.enabled) return notConfigured;
   try {
     const { error, response } = await sendEmail({
@@ -115,11 +138,27 @@ async function send(message: EmailMessage): Promise<SendEmailResult> {
   }
 }
 
+async function send(
+  kind: EmailKind,
+  message: EmailMessage,
+): Promise<SendEmailResult> {
+  if (!config.enabled) return notConfigured;
+  const reserved = await reserve(kind, 1);
+  if (!reserved.ok) {
+    return { ok: false, reason: "over_budget", detail: reserved.detail };
+  }
+  const result = await deliver(message);
+  if (!result.ok) await EmailBudget.release(db, kind, 1);
+  return result;
+}
+
 // Sends many messages, 100 per request. Nightmail refuses a whole batch when
 // one message in it can't be sent, so a refused batch is retried one message
 // at a time: one bad address doesn't stop everyone else's email.
-// Returns how many were accepted and why the rest failed.
+// Returns how many were accepted and why the rest failed. Over budget, none
+// are sent.
 async function sendMany(
+  kind: EmailKind,
   messages: EmailMessage[],
 ): Promise<{ sent: number; failures: string[] }> {
   if (!config.enabled) {
@@ -128,6 +167,17 @@ async function sendMany(
       failures: messages.length > 0 ? [notConfigured.detail] : [],
     };
   }
+  const reserved = await reserve(kind, messages.length);
+  if (!reserved.ok) return { sent: 0, failures: [reserved.detail] };
+  const result = await deliverMany(config, messages);
+  await EmailBudget.release(db, kind, messages.length - result.sent);
+  return result;
+}
+
+async function deliverMany(
+  config: Extract<EmailConfig, { enabled: true }>,
+  messages: EmailMessage[],
+): Promise<{ sent: number; failures: string[] }> {
   let sent = 0;
   const failures: string[] = [];
   for (let i = 0; i < messages.length; i += BATCH_SIZE) {
@@ -147,7 +197,7 @@ async function sendMany(
       continue;
     }
     for (const message of chunk) {
-      const result = await send(message);
+      const result = await deliver(message);
       if (result.ok) sent++;
       else failures.push(result.detail);
     }
@@ -155,8 +205,14 @@ async function sendMany(
   return { sent, failures };
 }
 
+// Whether emails of `kind` are paused for the rest of the month.
+async function isPaused(kind: EmailKind): Promise<boolean> {
+  return config.enabled && !(await EmailBudget.allows(db, kind));
+}
+
 export const Email = {
   isEnabled: (): boolean => config.enabled,
+  isPaused,
   send,
   sendMany,
 } as const;

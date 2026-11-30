@@ -170,3 +170,16 @@ export const rateCounters = sqliteTable("rate_counters", {
   count: integer("count").notNull(),
   windowEndsAt: integer("window_ends_at", { mode: "timestamp_ms" }).notNull(),
 });
+
+// Emails sent, so the site stays inside Nightmail's free tier
+// (lib/email-budget.ts). Rows are ("YYYY-MM-DD", kind) per day and kind, plus
+// ("YYYY-MM", "all") with the month's total across kinds.
+export const emailCounts = sqliteTable(
+  "email_counts",
+  {
+    period: text("period").notNull(),
+    kind: text("kind").notNull(),
+    count: integer("count").notNull(),
+  },
+  (table) => [primaryKey({ columns: [table.period, table.kind] })],
+);

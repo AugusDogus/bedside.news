@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { ClientIp } from "@/lib/client-ip";
 import { EmailAddress } from "@/lib/email-address";
 import { Pages } from "@/lib/pages";
 import { Subscribers } from "@/lib/subscribers";
@@ -32,12 +33,31 @@ export async function subscribe(
     };
   }
 
-  const result = await Subscribers.subscribe(page, email);
+  const result = await Subscribers.subscribe(
+    page,
+    email,
+    await ClientIp.current(),
+  );
   switch (result.status) {
     case "confirmation_sent":
       return { status: "confirmation_sent", email };
     case "already_subscribed":
       return { status: "already_subscribed", email };
+    case "rate_limited":
+      return {
+        status: "error",
+        field: null,
+        message: `Too many sign-ups for email updates have come from here or for this page, so no email was sent. Try again in ${result.retryAfterMinutes} ${result.retryAfterMinutes === 1 ? "minute" : "minutes"}, or turn on device notifications instead.`,
+        email: rawEmail,
+      };
+    case "email_paused":
+      return {
+        status: "error",
+        field: null,
+        message:
+          "Bedside News has sent as many emails as it can this month, so new email sign-ups are paused and no email was sent. Try again next month, or turn on device notifications instead.",
+        email: rawEmail,
+      };
     case "failed":
       console.error("subscribe: confirmation email failed", result.detail);
       return {

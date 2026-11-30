@@ -118,6 +118,8 @@ export async function POST(
     notify: input.value.notify,
     via: "api",
   });
+  // Over the monthly email budget, subscribers aren't emailed (lib/email-budget.ts).
+  const emailPaused = input.value.notify && (await Email.isPaused("update"));
   if (input.value.notify) {
     const title = post.title;
     after(() =>
@@ -128,7 +130,7 @@ export async function POST(
     );
   }
   return Response.json(
-    { post: postJson(post), notified: input.value.notify },
+    { post: postJson(post), notified: input.value.notify, emailPaused },
     { status: 201 },
   );
 }

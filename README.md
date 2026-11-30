@@ -63,7 +63,7 @@ curl -H "$H" -X DELETE $API/posts/42/photos/7
 curl -H "$H" -X PUT -d '{"title":"…","url":"https://…","postId":42}' $API/pin
 ```
 
-- `createdAt` is optional (defaults to now) and must include a timezone. `notify` (create only) defaults to `false`.
+- `createdAt` is optional (defaults to now) and must include a timezone. `notify` (create only) defaults to `false`. A create answers `emailPaused: true` when `notify` was set but subscribers weren't emailed because the monthly email budget is used up (devices are still notified).
 - Unknown fields are rejected. Errors are `{ "error": { "code", "message", "field" } }`.
 - Changes show on the page immediately; editing never re-sends notifications.
 - Bodies are plain text, but `[text](https://…)` renders as a link (http and https only).
@@ -75,6 +75,8 @@ curl -H "$H" -X PUT -d '{"title":"…","url":"https://…","postId":42}' $API/pi
   - Every update email has a signed unsubscribe link (`/<slug>/unsubscribe`) and one-click `List-Unsubscribe` headers that POST to `/api/pages/<slug>/unsubscribe`. Links are HMACs with `BETTER_AUTH_SECRET`, so they need no sign-in or page password; unsubscribing deletes the row.
   - Wording lives in `lib/update-email.ts`. Sending is batched 100 at a time (`lib/email.ts`); a refused batch is retried one email at a time, and failures are logged without affecting the post.
   - Nightmail's free tier covers 5,000 emails a month, and a new workspace is limited while it's evaluated. Each notified post costs one email per confirmed subscriber, so a busy page with many subscribers can use that up. Check usage in the Nightmail dashboard.
+  - Every email is counted in `email_counts` before it's sent (`lib/email-budget.ts`). Past 4,000 in a month (UTC), confirmation, invitation and update emails stop and the person who triggered one is told; sign-in links keep going until 5,000. Skipped emails are logged.
+  - Subscribing is limited to 5 requests an hour per address the request comes from, and 30 a day per page. Invitation emails are limited to 20 a day per inviting account; past that, the inviter copies the link instead.
   - `/privacy` and `/terms` are public and must not mention anything from a page's updates. Set `SUPPORT_EMAIL` to show a contact address on them.
 
 ## Database

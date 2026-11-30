@@ -28,6 +28,8 @@ export function PostComposer({
   canNotify: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  // Shown in place of the form after posting, when there's something to say.
+  const [notice, setNotice] = useState<string | null>(null);
   const [state, action, pending] = useActionState(
     async (prev: PostFormState, formData: FormData) => {
       const prepared = await PhotoUpload.prepare(formData, "photos");
@@ -43,7 +45,10 @@ export function PostComposer({
         } satisfies PostFormState;
       }
       const next = await createPost(slug, prev, prepared.value);
-      if (next.status === "posted") setOpen(false);
+      if (next.status === "posted") {
+        if (next.notice === null) setOpen(false);
+        else setNotice(next.notice);
+      }
       return next;
     },
     initialState,
@@ -61,7 +66,13 @@ export function PostComposer({
       >
         New update
       </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          setOpen(next);
+          if (!next) setNotice(null);
+        }}
+      >
         <DialogContent
           showCloseButton={false}
           className="gap-0 p-6 sm:max-w-lg"
@@ -72,86 +83,105 @@ export function PostComposer({
           <DialogDescription className="mt-1">
             Everyone with the page password will see this.
           </DialogDescription>
-          <form action={action} className="mt-6 flex flex-col gap-5">
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="title">Title</Label>
-              <Input
-                id="title"
-                name="title"
-                required
-                autoFocus
-                maxLength={POST_LIMITS.title}
-                placeholder="Out of surgery"
-                defaultValue={values?.title}
-                aria-invalid={invalidField === "title" || undefined}
-                className="h-10"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="body">
-                Details{" "}
-                <span className="font-normal text-muted-foreground">
-                  (optional)
-                </span>
-              </Label>
-              <Textarea
-                id="body"
-                name="body"
-                maxLength={POST_LIMITS.body}
-                defaultValue={values?.body}
-                aria-invalid={invalidField === "body" || undefined}
-                className="min-h-36"
-              />
-            </div>
-            <div className="flex flex-col gap-2">
-              <Label htmlFor="photos">
-                Photos{" "}
-                <span className="font-normal text-muted-foreground">
-                  (optional, up to {PHOTO_LIMITS.perPost})
-                </span>
-              </Label>
-              <Input
-                id="photos"
-                name="photos"
-                type="file"
-                accept="image/*"
-                multiple
-                className="h-10 py-2"
-              />
-            </div>
-            {canNotify && (
-              <div className="flex items-center gap-3">
-                <Checkbox id="notify" name="notify" />
-                <Label htmlFor="notify" className="font-normal">
-                  Notify subscribers about this update
-                </Label>
-              </div>
-            )}
-            {state.status === "error" && (
-              <p role="alert" className="text-sm text-destructive">
-                {state.message}
+          {notice !== null ? (
+            <div className="mt-6 flex flex-col gap-5">
+              <p role="status" className="text-sm text-ink-soft">
+                {notice}
               </p>
-            )}
-            <div className="flex justify-end gap-2">
               <Button
                 type="button"
-                variant="ghost"
                 size="lg"
-                className="h-9 rounded-full px-4"
-                onClick={() => setOpen(false)}
+                className="h-9 self-end rounded-full px-4"
+                onClick={() => {
+                  setOpen(false);
+                  setNotice(null);
+                }}
               >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                size="lg"
-                className="h-9 rounded-full px-4"
-                disabled={pending}
-              >
-                {pending ? "Posting…" : "Post update"}
+                Done
               </Button>
             </div>
-          </form>
+          ) : (
+            <form action={action} className="mt-6 flex flex-col gap-5">
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="title">Title</Label>
+                <Input
+                  id="title"
+                  name="title"
+                  required
+                  autoFocus
+                  maxLength={POST_LIMITS.title}
+                  placeholder="Out of surgery"
+                  defaultValue={values?.title}
+                  aria-invalid={invalidField === "title" || undefined}
+                  className="h-10"
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="body">
+                  Details{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (optional)
+                  </span>
+                </Label>
+                <Textarea
+                  id="body"
+                  name="body"
+                  maxLength={POST_LIMITS.body}
+                  defaultValue={values?.body}
+                  aria-invalid={invalidField === "body" || undefined}
+                  className="min-h-36"
+                />
+              </div>
+              <div className="flex flex-col gap-2">
+                <Label htmlFor="photos">
+                  Photos{" "}
+                  <span className="font-normal text-muted-foreground">
+                    (optional, up to {PHOTO_LIMITS.perPost})
+                  </span>
+                </Label>
+                <Input
+                  id="photos"
+                  name="photos"
+                  type="file"
+                  accept="image/*"
+                  multiple
+                  className="h-10 py-2"
+                />
+              </div>
+              {canNotify && (
+                <div className="flex items-center gap-3">
+                  <Checkbox id="notify" name="notify" />
+                  <Label htmlFor="notify" className="font-normal">
+                    Notify subscribers about this update
+                  </Label>
+                </div>
+              )}
+              {state.status === "error" && (
+                <p role="alert" className="text-sm text-destructive">
+                  {state.message}
+                </p>
+              )}
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="lg"
+                  className="h-9 rounded-full px-4"
+                  onClick={() => setOpen(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="h-9 rounded-full px-4"
+                  disabled={pending}
+                >
+                  {pending ? "Posting…" : "Post update"}
+                </Button>
+              </div>
+            </form>
+          )}
         </DialogContent>
       </Dialog>
     </>

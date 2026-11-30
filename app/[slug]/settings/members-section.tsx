@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { BRAND } from "@/lib/brand";
 import type { PageRole } from "@/lib/page-role";
 import {
   cancelInvitation,
@@ -165,9 +166,7 @@ function InviteForm({ slug }: { slug: string }) {
       {state.status === "invited" && (
         <div role="status" className="flex flex-col gap-2 text-sm">
           <p className="text-ink-soft">
-            {state.emailed
-              ? `We emailed an invitation to ${state.email}. You can also send them this link:`
-              : `Send ${state.email} this link. They'll sign in with that email to accept:`}
+            {invitedMessage(state.email, state.emailed)}
           </p>
           <div className="flex items-center gap-2">
             <code className="min-w-0 flex-1 truncate rounded-md bg-surface px-2 py-1.5">
@@ -187,4 +186,23 @@ function InviteForm({ slug }: { slug: string }) {
       </Button>
     </form>
   );
+}
+
+function invitedMessage(
+  email: string,
+  emailed: Extract<InviteState, { status: "invited" }>["emailed"],
+): string {
+  const sendIt = `Send ${email} this link yourself. They'll sign in with that email to accept:`;
+  switch (emailed) {
+    case "sent":
+      return `We emailed an invitation to ${email}. You can also send them this link:`;
+    case "not_configured":
+      return `Send ${email} this link. They'll sign in with that email to accept:`;
+    case "rate_limited":
+      return `The invitation is saved, but you've sent as many invitation emails as you can today, so we didn't email it. ${sendIt}`;
+    case "paused":
+      return `The invitation is saved, but ${BRAND} has sent as many emails as it can this month, so we didn't email it. ${sendIt}`;
+    case "failed":
+      return `The invitation is saved, but its email couldn't be sent. ${sendIt}`;
+  }
 }
