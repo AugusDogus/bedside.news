@@ -28,9 +28,10 @@ export const SUBSCRIBE_LIMITS = {
   perPage: { limit: 30, windowMs: 24 * 60 * 60 * 1000 },
 } as const satisfies Record<string, RateRule>;
 
+// An address that already gets updates gets the same answer as a new one,
+// so the form can't be used to find out who follows a page.
 export type SubscribeResult =
   | { status: "confirmation_sent" }
-  | { status: "already_subscribed" }
   | { status: "rate_limited"; retryAfterMinutes: number }
   | { status: "email_paused" }
   | { status: "failed"; detail: string };
@@ -100,7 +101,7 @@ async function subscribe(
     .select()
     .from(subscribers)
     .where(row(page.id, email));
-  if (existing?.status === "confirmed") return { status: "already_subscribed" };
+  if (existing?.status === "confirmed") return { status: "confirmation_sent" };
 
   const now = new Date();
   if (

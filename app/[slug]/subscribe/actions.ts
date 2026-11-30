@@ -10,8 +10,7 @@ import { Viewer } from "@/lib/viewer";
 export type SubscribeState =
   | { status: "idle" }
   | { status: "error"; field: "email" | null; message: string; email: string }
-  | { status: "confirmation_sent"; email: string }
-  | { status: "already_subscribed"; email: string };
+  | { status: "confirmation_sent"; email: string };
 
 export async function subscribe(
   slug: string,
@@ -41,8 +40,6 @@ export async function subscribe(
   switch (result.status) {
     case "confirmation_sent":
       return { status: "confirmation_sent", email };
-    case "already_subscribed":
-      return { status: "already_subscribed", email };
     case "rate_limited":
       return {
         status: "error",

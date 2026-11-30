@@ -18,16 +18,9 @@ export function SubscribeForm({ slug }: { slug: string }) {
   if (state.status === "confirmation_sent") {
     return (
       <p role="status" className="text-lg text-ink-soft">
-        Almost done. We sent an email to {state.email}. Open the link in it to
-        start getting updates.
-      </p>
-    );
-  }
-  if (state.status === "already_subscribed") {
-    return (
-      <p role="status" className="text-lg text-ink-soft">
-        {state.email} already gets email updates for this page. Every email has
-        a link to stop them.
+        Check your inbox. If {state.email} doesn&apos;t get updates for this
+        page yet, we sent it an email with a link to start them. If it already
+        does, there&apos;s nothing more to do.
       </p>
     );
   }
