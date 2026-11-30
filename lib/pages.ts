@@ -7,11 +7,11 @@ import {
   member,
   organization,
   pages,
-  passwordGuesses,
   photos,
   pins,
   posts,
   pushSubscriptions,
+  rateCounters,
   subscribers,
 } from "@/db/schema";
 import { auth } from "@/lib/auth";
@@ -167,10 +167,10 @@ async function updateSettings(
 }
 
 // Deletes everything that belongs to a page: posts, photos, the pin,
-// subscribers, push subscriptions, API keys and password-guess counts, then
-// its settings. Explicit
-// rather than relying on cascades, in case foreign keys aren't enforced. The
-// organization itself is deleted through Better Auth afterwards.
+// subscribers, push subscriptions, API keys and rate-limit counts, then its
+// settings. Explicit rather than relying on cascades, in case foreign keys
+// aren't enforced. The organization itself is deleted through Better Auth
+// afterwards.
 async function removeContent(pageId: string): Promise<void> {
   await db.transaction(async (tx) => {
     const postIds = tx
@@ -185,9 +185,8 @@ async function removeContent(pageId: string): Promise<void> {
       .delete(pushSubscriptions)
       .where(eq(pushSubscriptions.pageId, pageId));
     await tx.delete(apiKeys).where(eq(apiKeys.pageId, pageId));
-    await tx
-      .delete(passwordGuesses)
-      .where(like(passwordGuesses.key, `${pageId}:%`));
+    // Every page-scoped rate-limit key has the page id in it.
+    await tx.delete(rateCounters).where(like(rateCounters.key, `%:${pageId}%`));
     await tx.delete(pages).where(eq(pages.id, pageId));
   });
 }

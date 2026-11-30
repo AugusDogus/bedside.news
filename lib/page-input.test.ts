@@ -10,7 +10,7 @@ function form(fields: Record<string, string>): FormData {
 const valid = {
   name: "John",
   title: "",
-  viewerPassword: "Doe",
+  viewerPassword: "Doe123",
   timeZone: "America/Chicago",
 };
 
@@ -21,7 +21,7 @@ describe("PageInput.fromForm", () => {
       value: {
         name: "John",
         title: "John's Health Updates",
-        viewerPassword: "Doe",
+        viewerPassword: "Doe123",
         timeZone: "America/Chicago",
         color: "blue",
       },
@@ -49,7 +49,26 @@ describe("PageInput.fromForm", () => {
     expect(field({ name: "x".repeat(61) })).toBe("name");
     expect(field({ title: "x".repeat(81) })).toBe("title");
     expect(field({ viewerPassword: "ab" })).toBe("viewerPassword");
+    expect(field({ viewerPassword: "abcde" })).toBe("viewerPassword");
+    expect(field({ viewerPassword: "abcdef" })).toBe(null);
     expect(field({ timeZone: "Mars/Olympus" })).toBe("timeZone");
     expect(field({ timeZone: "" })).toBe("timeZone");
+  });
+
+  test("keeps a page's older short password only while it's unchanged", () => {
+    const editing = { currentPassword: "Doe" };
+    const saved = PageInput.fromForm(
+      form({ ...valid, viewerPassword: " Doe " }),
+      editing,
+    );
+    expect(saved.ok && saved.value.viewerPassword).toBe("Doe");
+    const changed = PageInput.fromForm(
+      form({ ...valid, viewerPassword: "Dot" }),
+      editing,
+    );
+    expect(changed.ok ? null : changed.error.field).toBe("viewerPassword");
+    expect(
+      PageInput.fromForm(form({ ...valid, viewerPassword: "Doe" })).ok,
+    ).toBe(false);
   });
 });

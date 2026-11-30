@@ -8,6 +8,10 @@ import { enter, type EnterState } from "./actions";
 
 const initialState: EnterState = { status: "idle" };
 
+function minutes(count: number): string {
+  return `${count} ${count === 1 ? "minute" : "minutes"}`;
+}
+
 function messageFor(state: EnterState): string | null {
   switch (state.status) {
     case "idle":
@@ -17,7 +21,9 @@ function messageFor(state: EnterState): string | null {
     case "page-gone":
       return "This page no longer exists. Ask whoever shared it with you for the new address.";
     case "too-many-guesses":
-      return `Too many wrong passwords. Wait ${state.retryAfterMinutes} ${state.retryAfterMinutes === 1 ? "minute" : "minutes"} and try again, or ask whoever shared this page for the password.`;
+      return `Too many wrong passwords. Wait ${minutes(state.retryAfterMinutes)} and try again, or ask whoever shared this page for the password.`;
+    case "page-locked":
+      return `This page has had too many wrong passwords from different places, so it's closed to new readers for ${minutes(state.retryAfterMinutes)}. People who already entered the password can still read it. Ask whoever shared this page with you.`;
   }
 }
 

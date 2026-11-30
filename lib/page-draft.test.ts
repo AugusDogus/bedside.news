@@ -4,7 +4,7 @@ import { PageDraft } from "./page-draft";
 const filled = {
   ...PageDraft.empty,
   name: "John",
-  viewerPassword: "doe",
+  viewerPassword: "doe-family",
   timeZone: "America/Chicago",
   color: "plum",
 };
@@ -15,14 +15,14 @@ describe("PageDraft.parse", () => {
       PageDraft.parse({
         name: "John",
         title: 7,
-        viewerPassword: "doe",
+        viewerPassword: "doe-family",
         step: "color",
         extra: "nope",
       }),
     ).toEqual({
       ...PageDraft.empty,
       name: "John",
-      viewerPassword: "doe",
+      viewerPassword: "doe-family",
       step: "color",
     });
   });
@@ -79,7 +79,7 @@ describe("PageDraft.toPublish", () => {
         settings: {
           name: "John",
           title: "John's Health Updates",
-          viewerPassword: "doe",
+          viewerPassword: "doe-family",
           timeZone: "America/Chicago",
           color: "plum",
         },

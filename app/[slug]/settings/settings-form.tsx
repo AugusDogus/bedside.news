@@ -81,8 +81,9 @@ export function SettingsForm({
           className="h-10 bg-background"
         />
         <p id="viewerPassword-hint" className="text-xs text-muted-foreground">
-          Changing it signs out everyone who entered the old one. They&apos;ll
-          need the new password to keep reading.
+          A new password needs at least {PAGE_LIMITS.viewerPasswordMin}{" "}
+          characters. Changing it signs out everyone who entered the old one.
+          They&apos;ll need the new password to keep reading.
         </p>
       </div>
 

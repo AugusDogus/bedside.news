@@ -1,44 +1,66 @@
 import "server-only";
-import { eq } from "drizzle-orm";
-import { headers } from "next/headers";
 import { db } from "@/db";
-import { passwordGuesses } from "@/db/schema";
-import { GuessWindow, type GuessCheck } from "@/lib/guess-window";
+import { ClientIp } from "@/lib/client-ip";
+import { RateCounter, type RateRule } from "@/lib/rate-counter";
 
-// Applies the guess limit (lib/guess-window.ts) to a page's password form,
-// per page and IP address.
+// Limits reader-password guesses on a page, so short passwords can't be
+// guessed by brute force. Every attempt is counted before the password is
+// compared (lib/rate-counter.ts), so parallel guesses can't skip the count.
+//
+// - Per page and address: GUESS_LIMIT.perIp attempts per window. A right
+//   password resets it.
+// - Per page, from every address together: GUESS_LIMIT.perPage wrong
+//   passwords, so a guesser spread over many addresses is still stopped.
+//   This also stops readers who don't have the password yet, which is the
+//   price of keeping the page private.
+export const GUESS_LIMIT = {
+  perIp: { limit: 10, windowMs: 15 * 60 * 1000 },
+  perPage: { limit: 100, windowMs: 60 * 60 * 1000 },
+} as const satisfies Record<string, RateRule>;
 
-async function keyFor(pageId: string): Promise<string> {
-  const forwarded = (await headers()).get("x-forwarded-for") ?? "";
-  const ip = forwarded.split(",")[0]?.trim() || "unknown";
-  return `${pageId}:${ip}`;
+export type GuessAttempt =
+  | { ok: true; ipKey: string; pageKey: string }
+  | {
+      ok: false;
+      scope: "ip" | "page";
+      retryAfterMinutes: number;
+    };
+
+const pageKey = (pageId: string) => `guess-page:${pageId}`;
+
+// Counts an attempt. Compare the password only when it returns ok.
+async function attempt(pageId: string): Promise<GuessAttempt> {
+  const ipKey = `guess-ip:${pageId}:${await ClientIp.current()}`;
+  const byIp = await RateCounter.hit(db, ipKey, GUESS_LIMIT.perIp);
+  if (!byIp.ok) {
+    return {
+      ok: false,
+      scope: "ip",
+      retryAfterMinutes: byIp.retryAfterMinutes,
+    };
+  }
+  const byPage = await RateCounter.hit(
+    db,
+    pageKey(pageId),
+    GUESS_LIMIT.perPage,
+  );
+  if (!byPage.ok) {
+    return {
+      ok: false,
+      scope: "page",
+      retryAfterMinutes: byPage.retryAfterMinutes,
+    };
+  }
+  return { ok: true, ipKey, pageKey: pageKey(pageId) };
 }
 
-async function read(key: string): Promise<GuessWindow | null> {
-  const rows = await db
-    .select()
-    .from(passwordGuesses)
-    .where(eq(passwordGuesses.key, key));
-  return rows[0] ?? null;
+// The password was right: this address starts over, and the attempt doesn't
+// count toward the page's wrong passwords.
+async function succeeded(
+  counted: Extract<GuessAttempt, { ok: true }>,
+): Promise<void> {
+  await RateCounter.clear(db, counted.ipKey);
+  await RateCounter.release(db, counted.pageKey);
 }
 
-async function check(pageId: string): Promise<GuessCheck> {
-  return GuessWindow.check(await read(await keyFor(pageId)), new Date());
-}
-
-async function recordFailure(pageId: string): Promise<void> {
-  const key = await keyFor(pageId);
-  const next = GuessWindow.afterFailure(await read(key), new Date());
-  await db
-    .insert(passwordGuesses)
-    .values({ key, ...next })
-    .onConflictDoUpdate({ target: passwordGuesses.key, set: next });
-}
-
-async function clear(pageId: string): Promise<void> {
-  await db
-    .delete(passwordGuesses)
-    .where(eq(passwordGuesses.key, await keyFor(pageId)));
-}
-
-export const GuessLimit = { check, recordFailure, clear } as const;
+export const GuessLimit = { attempt, succeeded } as const;

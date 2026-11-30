@@ -11,7 +11,8 @@ export type EnterState =
   | { status: "idle" }
   | { status: "wrong-password" }
   | { status: "page-gone" }
-  | { status: "too-many-guesses"; retryAfterMinutes: number };
+  | { status: "too-many-guesses"; retryAfterMinutes: number }
+  | { status: "page-locked"; retryAfterMinutes: number };
 
 export async function enter(
   slug: string,
@@ -21,21 +22,20 @@ export async function enter(
   const page = await Pages.find(slug);
   if (page === null) return { status: "page-gone" };
 
-  const allowed = await GuessLimit.check(page.id);
-  if (!allowed.ok) {
+  const counted = await GuessLimit.attempt(page.id);
+  if (!counted.ok) {
     return {
-      status: "too-many-guesses",
-      retryAfterMinutes: allowed.retryAfterMinutes,
+      status: counted.scope === "ip" ? "too-many-guesses" : "page-locked",
+      retryAfterMinutes: counted.retryAfterMinutes,
     };
   }
 
   const password = formData.get("password");
   if (typeof password !== "string" || !Access.passwordMatches(page, password)) {
-    await GuessLimit.recordFailure(page.id);
     await trackServerEvent("Sign in", { result: "wrong_password" });
     return { status: "wrong-password" };
   }
-  await GuessLimit.clear(page.id);
+  await GuessLimit.succeeded(counted);
 
   await trackServerEvent("Sign in", { result: "reader" });
   (await cookies()).set(

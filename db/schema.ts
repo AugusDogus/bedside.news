@@ -161,13 +161,12 @@ export const apiKeys = sqliteTable(
 
 export type ApiKeyRow = typeof apiKeys.$inferSelect;
 
-// Wrong reader-password guesses, per page and IP address, so short page
-// passwords can't be guessed by brute force (lib/guess-limit.ts).
-export const passwordGuesses = sqliteTable("password_guesses", {
-  // "<page id>:<ip>"
+// Fixed-window counters for rate limits (lib/rate-counter.ts): wrong
+// reader-password guesses, subscribe and invitation emails, push sign-ups,
+// posts. A row whose window has ended counts as zero and may be deleted.
+export const rateCounters = sqliteTable("rate_counters", {
+  // "<what>:<scope>", e.g. "guess-ip:<page id>:<ip>" (see each caller).
   key: text("key").primaryKey(),
-  failures: integer("failures").notNull(),
-  windowStartedAt: integer("window_started_at", {
-    mode: "timestamp_ms",
-  }).notNull(),
+  count: integer("count").notNull(),
+  windowEndsAt: integer("window_ends_at", { mode: "timestamp_ms" }).notNull(),
 });

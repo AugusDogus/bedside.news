@@ -29,7 +29,7 @@ import {
   type PageDraftField,
   type PageDraftStep,
 } from "@/lib/page-draft";
-import { PageInput } from "@/lib/page-input";
+import { PAGE_LIMITS, PageInput } from "@/lib/page-input";
 import { POST_LIMITS } from "@/lib/post-limits";
 import { LoginForm } from "../login/login-form";
 import { SignupForm } from "../signup/signup-form";
@@ -273,7 +273,7 @@ function Flow({
             <Field
               id="viewerPassword"
               label="Password for readers"
-              hint="It isn't case sensitive. Don't reuse a password you use elsewhere."
+              hint={`At least ${PAGE_LIMITS.viewerPasswordMin} characters. It isn't case sensitive. Don't reuse a password you use elsewhere.`}
             >
               <Input
                 id="viewerPassword"

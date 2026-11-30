@@ -49,7 +49,9 @@ export async function saveSettings(
     };
   }
 
-  const parsed = PageInput.fromForm(formData);
+  const parsed = PageInput.fromForm(formData, {
+    currentPassword: page.viewerPassword,
+  });
   if (!parsed.ok) return { status: "error", ...parsed.error, values };
 
   try {

@@ -6,7 +6,9 @@ import { PageColor } from "@/lib/page-color";
 export const PAGE_LIMITS = {
   name: 60,
   title: 80,
-  viewerPasswordMin: 3,
+  // For new or changed passwords. Pages made when the minimum was 3 keep
+  // their shorter password until someone changes it.
+  viewerPasswordMin: 6,
   viewerPasswordMax: 100,
 } as const;
 
@@ -43,6 +45,12 @@ function defaultTitle(name: string): string {
 
 type Trimmed = Record<PageInputField, string>;
 
+// What the checks need to know beyond the form: the page's saved password,
+// when editing one, so an unchanged older short password still saves.
+export type PageInputContext = { currentPassword: string | null };
+
+const NEW_PAGE: PageInputContext = { currentPassword: null };
+
 function trim(values: PageInputValues): Trimmed {
   const name = (values.name ?? "").trim();
   return {
@@ -63,7 +71,10 @@ function colorOf(raw: string): PageColor | null {
 const COLOR_MESSAGE = "Pick one of the colors shown.";
 
 // The problem with one field, or null when it's fine.
-const CHECKS: Record<PageInputField, (value: Trimmed) => string | null> = {
+const CHECKS: Record<
+  PageInputField,
+  (value: Trimmed, context: PageInputContext) => string | null
+> = {
   name: ({ name }) => {
     if (name === "") return "Enter the name of the person this page is about.";
     if (name.length > PAGE_LIMITS.name) {
@@ -75,8 +86,11 @@ const CHECKS: Record<PageInputField, (value: Trimmed) => string | null> = {
     title.length > PAGE_LIMITS.title
       ? `Keep the title under ${PAGE_LIMITS.title} characters.`
       : null,
-  viewerPassword: ({ viewerPassword }) => {
-    if (viewerPassword.length < PAGE_LIMITS.viewerPasswordMin) {
+  viewerPassword: ({ viewerPassword }, { currentPassword }) => {
+    if (
+      viewerPassword.length < PAGE_LIMITS.viewerPasswordMin &&
+      !(viewerPassword !== "" && viewerPassword === currentPassword)
+    ) {
       return `Use a password of at least ${PAGE_LIMITS.viewerPasswordMin} characters. Everyone you share the page with will type it.`;
     }
     if (viewerPassword.length > PAGE_LIMITS.viewerPasswordMax) {
@@ -102,18 +116,22 @@ const FIELDS: readonly PageInputField[] = [
 function errorIn(
   values: PageInputValues,
   fields: readonly PageInputField[],
+  context: PageInputContext = NEW_PAGE,
 ): PageInputError | null {
   const trimmed = trim(values);
   for (const field of FIELDS) {
     if (!fields.includes(field)) continue;
-    const message = CHECKS[field](trimmed);
+    const message = CHECKS[field](trimmed, context);
     if (message !== null) return { field, message };
   }
   return null;
 }
 
-function fromValues(values: PageInputValues): Result<PageSettingsInput> {
-  const error = errorIn(values, FIELDS);
+function fromValues(
+  values: PageInputValues,
+  context: PageInputContext = NEW_PAGE,
+): Result<PageSettingsInput> {
+  const error = errorIn(values, FIELDS, context);
   if (error) return { ok: false, error };
   const { name, title, viewerPassword, timeZone, color } = trim(values);
   const picked = colorOf(color);
@@ -126,14 +144,17 @@ function fromValues(values: PageInputValues): Result<PageSettingsInput> {
   };
 }
 
-// Reads the create or settings form.
-function fromForm(form: FormData): Result<PageSettingsInput> {
+// Reads the create or settings form. Settings pass the page's saved password.
+function fromForm(
+  form: FormData,
+  context: PageInputContext = NEW_PAGE,
+): Result<PageSettingsInput> {
   const values: PageInputValues = {};
   for (const field of FIELDS) {
     const value = form.get(field);
     if (typeof value === "string") values[field] = value;
   }
-  return fromValues(values);
+  return fromValues(values, context);
 }
 
 export const PageInput = {
