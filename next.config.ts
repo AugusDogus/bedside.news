@@ -11,6 +11,11 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "4400kb",
     },
   },
+  // Browsers and bookmark tools that ask for /favicon.ico without reading the
+  // page get the same tab icon the page links to.
+  async rewrites() {
+    return [{ source: "/favicon.ico", destination: "/app-icon/favicon" }];
+  },
   turbopack: {
     rules: {
       "*.css": {

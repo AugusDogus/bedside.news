@@ -35,8 +35,12 @@ export const metadata: Metadata = {
     title: TITLE,
     description: DESCRIPTION,
   },
-  // Home Screen icon on iPhone (iOS ignores the manifest's PNG icons).
-  icons: { apple: "/app-icon/apple" },
+  // Tab icon, and the Home Screen icon on iPhone (iOS ignores the manifest's
+  // PNG icons).
+  icons: {
+    icon: { url: "/app-icon/favicon", type: "image/png", sizes: "64x64" },
+    apple: "/app-icon/apple",
+  },
 };
 
 export const viewport: Viewport = {

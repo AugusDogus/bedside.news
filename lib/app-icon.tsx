@@ -5,7 +5,15 @@ import { PAGE_BACKGROUND, PageColor } from "@/lib/page-color";
 // license) on the page's color. Square and full-bleed, since iOS and Android
 // round the corners themselves.
 
-export const APP_ICON_VARIANTS = ["192", "512", "maskable", "apple"] as const;
+// "favicon" is the browser tab icon: small, with its own rounded corners and a
+// heavier stroke so the glyph survives at 16 to 32 pixels.
+export const APP_ICON_VARIANTS = [
+  "192",
+  "512",
+  "maskable",
+  "apple",
+  "favicon",
+] as const;
 export type AppIconVariant = (typeof APP_ICON_VARIANTS)[number];
 
 const SIZES: Record<AppIconVariant, number> = {
@@ -13,6 +21,7 @@ const SIZES: Record<AppIconVariant, number> = {
   "512": 512,
   maskable: 512,
   apple: 180,
+  favicon: 64,
 };
 
 function isVariant(value: string): value is AppIconVariant {
@@ -25,8 +34,11 @@ function parseVariant(value: string): AppIconVariant | null {
 
 function response(variant: AppIconVariant, color: PageColor): ImageResponse {
   const size = SIZES[variant];
+  const favicon = variant === "favicon";
   // Maskable icons get cropped to a circle, so the glyph stays in the middle.
-  const glyph = Math.round(size * (variant === "maskable" ? 0.42 : 0.54));
+  const glyph = Math.round(
+    size * (variant === "maskable" ? 0.42 : favicon ? 0.66 : 0.54),
+  );
   return new ImageResponse(
     <div
       style={{
@@ -36,6 +48,7 @@ function response(variant: AppIconVariant, color: PageColor): ImageResponse {
         alignItems: "center",
         justifyContent: "center",
         background: PageColor.spec(color).light.deep,
+        borderRadius: favicon ? size * 0.22 : 0,
       }}
     >
       <svg
@@ -44,7 +57,7 @@ function response(variant: AppIconVariant, color: PageColor): ImageResponse {
         viewBox="0 0 24 24"
         fill="none"
         stroke={PAGE_BACKGROUND.light}
-        strokeWidth="2"
+        strokeWidth={favicon ? "2.5" : "2"}
         strokeLinecap="round"
         strokeLinejoin="round"
       >
