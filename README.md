@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/media/demo.mp4"><img src="docs/media/demo.webp" width="960" alt="Demo: on the Bedside News home page the sample page changes color, then someone starts a page for Margaret, sets a reader password, picks a color, writes a first update, creates an account and gets the link and password to share. A reader then enters the password, reads the timeline with a photo of tulips, and opens the page's notification options for this device or email."></a>
+  <a href="docs/media/demo.mp4"><img src="docs/media/demo.webp" width="960" alt="Demo: a reader opens John's Health Updates, enters the password and scrolls a timeline of updates from the past few days, with photos of a sunrise and tulips. Someone who posts then adds an update, Sitting up and asking for coffee, with a photo and notify turned on, and it appears at the top of the timeline. It ends on the page where readers choose notifications on their device or by email."></a>
 </p>
 
 When someone is in the hospital, everyone wants to know how they're doing. One person starts a page, shares its password with family and friends, and posts updates there instead of answering the same texts all day.
