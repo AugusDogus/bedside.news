@@ -2,6 +2,7 @@
   "name": "bedside-news",
   "version": "0.1.0",
   "private": true,
+  "license": "AGPL-3.0-only",
   "scripts": {
     "dev": "drizzle-kit push && next dev",
     "build": "next build",

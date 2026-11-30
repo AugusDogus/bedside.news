@@ -2,9 +2,23 @@
 
 # Bedside News
 
-Private pages for updates on someone you love. Someone starts a page at `bedside.news/<name>`, shares its password with friends and family, and invites a few people to post.
+Private pages for updates on someone you love. When someone is in the hospital, everyone wants to know how they're doing. Instead of answering the same texts all day, one person starts a page at [bedside.news](https://bedside.news), shares its password with friends and family, and posts updates there.
 
-Next.js, Better Auth, Turso (libSQL), Drizzle, shadcn/ui.
+- **One page per person**, at `bedside.news/<name>`, in a color the owner picks.
+- **Readers need no account or app.** They enter the page's password. A few people can be invited to post.
+- **Updates reach people** as notifications on their phone or computer, or by email.
+- **Free, with no ads.** It runs on free tiers so it can stay that way.
+
+## Privacy
+
+- Every page is behind its own password, and pages tell search engines not to index them.
+- Update emails carry the update's title and a link, never its text.
+- Photos are re-encoded on upload, which drops GPS location and camera details.
+- Link previews show a page's title and the person's name, nothing from the updates.
+
+## Stack
+
+Next.js, Better Auth, Turso (libSQL), Drizzle, shadcn/ui, Nightmail for email, and web push. It runs on Vercel.
 
 ## Local development
 
@@ -57,7 +71,7 @@ curl -H "$H" -X PUT -d '{"title":"…","url":"https://…","postId":42}' $API/pi
 ## Notifications
 
 - **Push:** set `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` (`bunx web-push generate-vapid-keys`). Each page installs as its own Home Screen app (`/<slug>/manifest.webmanifest`), which iPhones require for notifications. A browser has one push subscription; the `push_subscriptions` table records which pages it follows.
-- **Email:** readers who can see a page enter an address at `/<slug>/subscribe`. They get a confirmation email and only start getting updates after opening its link and pressing confirm (double opt-in). Posts with `notify` email every confirmed address with the update's title and a link, never its text.
+- **Email:** readers who can see a page enter an address on its notifications page (`/<slug>/notifications`). They get a confirmation email and only start getting updates after opening its link and pressing confirm (double opt-in). Posts with `notify` email every confirmed address with the update's title and a link, never its text.
   - Every update email has a signed unsubscribe link (`/<slug>/unsubscribe`) and one-click `List-Unsubscribe` headers that POST to `/api/pages/<slug>/unsubscribe`. Links are HMACs with `BETTER_AUTH_SECRET`, so they need no sign-in or page password; unsubscribing deletes the row.
   - Wording lives in `lib/update-email.ts`. Sending is batched 100 at a time (`lib/email.ts`); a refused batch is retried one email at a time, and failures are logged without affecting the post.
   - Nightmail's free tier covers 5,000 emails a month, and a new workspace is limited while it's evaluated. Each notified post costs one email per confirmed subscriber, so a busy page with many subscribers can use that up. Check usage in the Nightmail dashboard.
@@ -85,3 +99,7 @@ curl -H "$H" -X PUT -d '{"title":"…","url":"https://…","postId":42}' $API/pi
 5. Add the domain, then redeploy.
 
 Google sign-in needs an OAuth client with the redirect URI `<BETTER_AUTH_URL>/api/auth/callback/google`.
+
+## License
+
+[AGPL-3.0](LICENSE). You can run, change and share it. If you run a changed version as a public service, publish your changes under the same license.
