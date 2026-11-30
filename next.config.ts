@@ -11,6 +11,20 @@ const nextConfig: NextConfig = {
       bodySizeLimit: "4400kb",
     },
   },
+  // On every response. The CSP only stops other sites from framing pages
+  // (clickjacking); it sets no other policy, so nothing else is blocked.
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+        ],
+      },
+    ];
+  },
   // Browsers and bookmark tools that ask for /favicon.ico without reading the
   // page get the same tab icon the page links to.
   async rewrites() {
