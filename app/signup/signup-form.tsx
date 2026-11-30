@@ -11,9 +11,22 @@ import type { SignInMethods } from "@/lib/auth";
 import { authClient } from "@/lib/auth-client";
 import { ReturnPath } from "@/lib/return-path";
 
-export function SignupForm({ methods }: { methods: SignInMethods }) {
+// Used on /signup, and inline on the last step of /new (see LoginForm for
+// what `next`, `onSignedIn` and `onSwitch` do there).
+export function SignupForm({
+  methods,
+  next: nextProp,
+  onSignedIn,
+  onSwitch,
+}: {
+  methods: SignInMethods;
+  next?: string;
+  onSignedIn?: () => void;
+  onSwitch?: () => void;
+}) {
   const router = useRouter();
-  const next = ReturnPath.parse(useSearchParams().get("next"));
+  const searchNext = useSearchParams().get("next");
+  const next = nextProp ?? ReturnPath.parse(searchNext);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -35,6 +48,10 @@ export function SignupForm({ methods }: { methods: SignInMethods }) {
           : (error.message ??
               "Your account couldn't be created. Try again in a moment."),
       );
+      return;
+    }
+    if (onSignedIn) {
+      onSignedIn();
       return;
     }
     router.replace(next);
@@ -92,12 +109,22 @@ export function SignupForm({ methods }: { methods: SignInMethods }) {
         </Button>
         <p className="text-sm text-muted-foreground">
           Already have an account?{" "}
-          <Link
-            href={ReturnPath.signInHref("/login", next)}
-            className="text-foreground underline underline-offset-2"
-          >
-            Sign in
-          </Link>
+          {onSwitch ? (
+            <button
+              type="button"
+              onClick={onSwitch}
+              className="text-foreground underline underline-offset-2"
+            >
+              Sign in
+            </button>
+          ) : (
+            <Link
+              href={ReturnPath.signInHref("/login", next)}
+              className="text-foreground underline underline-offset-2"
+            >
+              Sign in
+            </Link>
+          )}
         </p>
       </form>
     </>

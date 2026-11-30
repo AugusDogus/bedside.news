@@ -252,6 +252,7 @@ export const Pages = {
   byId,
   roleOf,
   listForUser,
+  freeSlug,
   create,
   updateSettings,
   removeContent,

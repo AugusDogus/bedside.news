@@ -22,6 +22,9 @@ export type PageSettingsInput = {
 export type PageInputField = keyof PageSettingsInput;
 export type PageInputError = { field: PageInputField; message: string };
 
+// Raw text for each field, as typed. Missing fields count as blank.
+export type PageInputValues = Partial<Record<PageInputField, string>>;
+
 type Result<T> = { ok: true; value: T } | { ok: false; error: PageInputError };
 
 function isTimeZone(zone: string): boolean {
@@ -38,61 +41,105 @@ function defaultTitle(name: string): string {
   return `${name.trim()}'s Health Updates`;
 }
 
-function text(form: FormData, field: PageInputField): string {
-  return String(form.get(field) ?? "").trim();
-}
+type Trimmed = Record<PageInputField, string>;
 
-// Reads the settings form. A blank title falls back to the default.
-function fromForm(form: FormData): Result<PageSettingsInput> {
-  const name = text(form, "name");
-  const title = text(form, "title") || defaultTitle(name);
-  const viewerPassword = text(form, "viewerPassword");
-  const timeZone = text(form, "timeZone");
-  // Forms without a color picker get the default.
-  const rawColor = text(form, "color");
-  const color = rawColor === "" ? PageColor.default : PageColor.parse(rawColor);
-
-  if (name === "") {
-    return fail("name", "Enter the name of the person this page is about.");
-  }
-  if (name.length > PAGE_LIMITS.name) {
-    return fail(
-      "name",
-      `Keep the name under ${PAGE_LIMITS.name} characters. A first name works best.`,
-    );
-  }
-  if (title.length > PAGE_LIMITS.title) {
-    return fail(
-      "title",
-      `Keep the title under ${PAGE_LIMITS.title} characters.`,
-    );
-  }
-  if (viewerPassword.length < PAGE_LIMITS.viewerPasswordMin) {
-    return fail(
-      "viewerPassword",
-      `Use a password of at least ${PAGE_LIMITS.viewerPasswordMin} characters. Everyone you share the page with will type it.`,
-    );
-  }
-  if (viewerPassword.length > PAGE_LIMITS.viewerPasswordMax) {
-    return fail(
-      "viewerPassword",
-      `Keep the password under ${PAGE_LIMITS.viewerPasswordMax} characters.`,
-    );
-  }
-  if (!isTimeZone(timeZone)) {
-    return fail("timeZone", "Pick the time zone to show post times in.");
-  }
-  if (color === null) {
-    return fail("color", "Pick one of the colors shown.");
-  }
+function trim(values: PageInputValues): Trimmed {
+  const name = (values.name ?? "").trim();
   return {
-    ok: true,
-    value: { name, title, viewerPassword, timeZone, color },
+    name,
+    // A blank title falls back to the default.
+    title: (values.title ?? "").trim() || defaultTitle(name),
+    viewerPassword: (values.viewerPassword ?? "").trim(),
+    timeZone: (values.timeZone ?? "").trim(),
+    color: (values.color ?? "").trim(),
   };
 }
 
-function fail(field: PageInputField, message: string): Result<never> {
-  return { ok: false, error: { field, message } };
+// Forms without a color picker get the default.
+function colorOf(raw: string): PageColor | null {
+  return raw === "" ? PageColor.default : PageColor.parse(raw);
 }
 
-export const PageInput = { defaultTitle, fromForm, isTimeZone } as const;
+const COLOR_MESSAGE = "Pick one of the colors shown.";
+
+// The problem with one field, or null when it's fine.
+const CHECKS: Record<PageInputField, (value: Trimmed) => string | null> = {
+  name: ({ name }) => {
+    if (name === "") return "Enter the name of the person this page is about.";
+    if (name.length > PAGE_LIMITS.name) {
+      return `Keep the name under ${PAGE_LIMITS.name} characters. A first name works best.`;
+    }
+    return null;
+  },
+  title: ({ title }) =>
+    title.length > PAGE_LIMITS.title
+      ? `Keep the title under ${PAGE_LIMITS.title} characters.`
+      : null,
+  viewerPassword: ({ viewerPassword }) => {
+    if (viewerPassword.length < PAGE_LIMITS.viewerPasswordMin) {
+      return `Use a password of at least ${PAGE_LIMITS.viewerPasswordMin} characters. Everyone you share the page with will type it.`;
+    }
+    if (viewerPassword.length > PAGE_LIMITS.viewerPasswordMax) {
+      return `Keep the password under ${PAGE_LIMITS.viewerPasswordMax} characters.`;
+    }
+    return null;
+  },
+  timeZone: ({ timeZone }) =>
+    isTimeZone(timeZone) ? null : "Pick the time zone to show post times in.",
+  color: ({ color }) => (colorOf(color) === null ? COLOR_MESSAGE : null),
+};
+
+const FIELDS: readonly PageInputField[] = [
+  "name",
+  "title",
+  "viewerPassword",
+  "timeZone",
+  "color",
+];
+
+// The first problem among `fields`, in form order, or null. Lets a form that
+// asks for a few fields at a time check just those.
+function errorIn(
+  values: PageInputValues,
+  fields: readonly PageInputField[],
+): PageInputError | null {
+  const trimmed = trim(values);
+  for (const field of FIELDS) {
+    if (!fields.includes(field)) continue;
+    const message = CHECKS[field](trimmed);
+    if (message !== null) return { field, message };
+  }
+  return null;
+}
+
+function fromValues(values: PageInputValues): Result<PageSettingsInput> {
+  const error = errorIn(values, FIELDS);
+  if (error) return { ok: false, error };
+  const { name, title, viewerPassword, timeZone, color } = trim(values);
+  const picked = colorOf(color);
+  if (picked === null) {
+    return { ok: false, error: { field: "color", message: COLOR_MESSAGE } };
+  }
+  return {
+    ok: true,
+    value: { name, title, viewerPassword, timeZone, color: picked },
+  };
+}
+
+// Reads the create or settings form.
+function fromForm(form: FormData): Result<PageSettingsInput> {
+  const values: PageInputValues = {};
+  for (const field of FIELDS) {
+    const value = form.get(field);
+    if (typeof value === "string") values[field] = value;
+  }
+  return fromValues(values);
+}
+
+export const PageInput = {
+  defaultTitle,
+  errorIn,
+  fromValues,
+  fromForm,
+  isTimeZone,
+} as const;

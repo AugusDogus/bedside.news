@@ -3,15 +3,23 @@ import { PageColor } from "@/lib/page-color";
 
 // The page color choice: one radio per color, shown as a named swatch. Each
 // swatch takes its color from [data-page-color], so it follows dark mode.
+// Uncontrolled in forms (defaultValue); /new controls it to update its preview.
+type Selection =
+  | { defaultValue: PageColor; value?: never; onChange?: never }
+  | {
+      defaultValue?: never;
+      value: PageColor;
+      onChange: (color: PageColor) => void;
+    };
+
 export function ColorPicker({
   name = "color",
-  defaultValue,
   invalid,
+  ...selection
 }: {
   name?: string;
-  defaultValue: PageColor;
   invalid?: boolean;
-}) {
+} & Selection) {
   return (
     <fieldset
       className="flex flex-col gap-3"
@@ -30,7 +38,12 @@ export function ColorPicker({
               type="radio"
               name={name}
               value={color}
-              defaultChecked={color === defaultValue}
+              {...(selection.onChange
+                ? {
+                    checked: color === selection.value,
+                    onChange: () => selection.onChange(color),
+                  }
+                : { defaultChecked: color === selection.defaultValue })}
               className="peer sr-only"
             />
             <span

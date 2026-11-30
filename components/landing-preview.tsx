@@ -2,12 +2,13 @@
 
 import { Bell, Mail } from "lucide-react";
 import { useState } from "react";
+import { PagePreview, type PreviewUpdate } from "@/components/page-preview";
 import { PageColor } from "@/lib/page-color";
 
 // A sample page on the home page, drawn like the real timeline (app/[slug])
 // at phone width. The dots below switch its color, the way an owner would.
 
-const UPDATES = [
+const UPDATES: readonly PreviewUpdate[] = [
   {
     time: "Today at 2:14 PM",
     title: "Sitting up and asking for coffee",
@@ -20,7 +21,7 @@ const UPDATES = [
     body: "Everything went as planned. Thank you for all the kind messages.",
     photo: true,
   },
-] as const;
+];
 
 export function LandingPreview() {
   const [color, setColor] = useState<PageColor>("teal");
@@ -28,54 +29,13 @@ export function LandingPreview() {
   return (
     <div className="flex flex-col items-center gap-5 pt-10 lg:pt-6">
       <div className="relative w-full max-w-[22rem]">
-        <div
-          data-page-color={color}
-          className="overflow-hidden rounded-[2rem] border border-border bg-background shadow-[0_30px_60px_-30px_rgb(0_0_0/0.35)]"
-        >
-          <div className="flex h-12 items-center justify-between border-b border-border px-5">
-            <span className="font-serif text-[0.95rem] font-medium">
-              John&apos;s Health Updates
-            </span>
-            <span className="text-xs text-muted-foreground">
-              bedside.news/john
-            </span>
-          </div>
-
-          <div className="px-5 pt-6 pb-2">
-            <p className="font-serif text-[2rem] leading-[1.02] font-medium">
-              How <span className="text-tint transition-colors">John</span> is
-              doing.
-            </p>
-            <p className="mt-3 text-[0.8rem] text-tint-deep/80 underline decoration-1 underline-offset-[0.2em]">
-              Get notified about new updates
-            </p>
-          </div>
-
-          <ol className="relative mt-5 px-5 pb-6">
-            <div
-              aria-hidden
-              className="timeline-spine absolute top-0 bottom-0 left-[25px]"
-            />
-            {UPDATES.map((update) => (
-              <li key={update.title} className="relative pb-7 pl-8 last:pb-1">
-                <span
-                  aria-hidden
-                  className="absolute top-[0.3rem] left-0 size-2.5 rounded-full bg-tint shadow-[0_0_0_4px_color-mix(in_srgb,var(--tint)_16%,transparent)] transition-colors"
-                />
-                <p className="text-xs font-semibold text-muted-foreground">
-                  {update.time}
-                </p>
-                <p className="mt-1.5 font-serif text-[1.2rem] leading-tight font-medium">
-                  {update.title}
-                </p>
-                <p className="mt-1.5 font-serif text-[0.9rem] leading-[1.55] text-ink-soft">
-                  {update.body}
-                </p>
-                {update.photo && <PhotoPlaceholder />}
-              </li>
-            ))}
-          </ol>
-        </div>
+        <PagePreview
+          title="John's Health Updates"
+          name="John"
+          address="bedside.news/john"
+          color={color}
+          updates={UPDATES}
+        />
 
         {/* The two ways readers hear about an update */}
         <div className="landing-float absolute -top-14 right-0 w-[15.5rem] rounded-2xl border border-border bg-card/95 p-3 shadow-[0_16px_40px_-20px_rgb(0_0_0/0.4)] backdrop-blur sm:-right-10">
@@ -134,21 +94,6 @@ export function LandingPreview() {
       <p className="-mt-2 text-xs text-muted-foreground">
         Every page gets the color its owner picks.
       </p>
-    </div>
-  );
-}
-
-// Stands in for a family photo: soft window light, no stock image.
-function PhotoPlaceholder() {
-  return (
-    <div
-      aria-hidden
-      className="mt-3 flex aspect-[4/3] items-end overflow-hidden rounded-xl bg-[radial-gradient(120%_90%_at_80%_10%,color-mix(in_srgb,var(--tint)_35%,var(--background)),var(--surface)_70%)] p-3 transition-colors"
-    >
-      <span className="flex gap-1.5">
-        <span className="h-10 w-7 rounded-full bg-tint/45" />
-        <span className="mt-3 h-7 w-6 rounded-full bg-tint/30" />
-      </span>
     </div>
   );
 }

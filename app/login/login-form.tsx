@@ -20,9 +20,24 @@ type Status =
   | { kind: "error"; message: string }
   | { kind: "link-sent"; email: string };
 
-export function LoginForm({ methods }: { methods: SignInMethods }) {
+// Used on /login, and inline on the last step of /new. There, `next` brings
+// people back to publish after Google or an emailed link, `onSignedIn`
+// publishes right away after a password sign-in, and `onSwitch` swaps to the
+// sign-up form in place.
+export function LoginForm({
+  methods,
+  next: nextProp,
+  onSignedIn,
+  onSwitch,
+}: {
+  methods: SignInMethods;
+  next?: string;
+  onSignedIn?: () => void;
+  onSwitch?: () => void;
+}) {
   const router = useRouter();
-  const next = ReturnPath.parse(useSearchParams().get("next"));
+  const searchNext = useSearchParams().get("next");
+  const next = nextProp ?? ReturnPath.parse(searchNext);
   const [mode, setMode] = useState<Mode>("password");
   const [status, setStatus] = useState<Status>({ kind: "idle" });
 
@@ -37,6 +52,10 @@ export function LoginForm({ methods }: { methods: SignInMethods }) {
             : (error.message ??
               "Signing in didn't work. Try again in a moment."),
       });
+      return;
+    }
+    if (onSignedIn) {
+      onSignedIn();
       return;
     }
     router.replace(next);
@@ -134,12 +153,22 @@ export function LoginForm({ methods }: { methods: SignInMethods }) {
         )}
         <p className="text-sm text-muted-foreground">
           New here?{" "}
-          <Link
-            href={ReturnPath.signInHref("/signup", next)}
-            className="text-foreground underline underline-offset-2"
-          >
-            Create an account
-          </Link>
+          {onSwitch ? (
+            <button
+              type="button"
+              onClick={onSwitch}
+              className="text-foreground underline underline-offset-2"
+            >
+              Create an account
+            </button>
+          ) : (
+            <Link
+              href={ReturnPath.signInHref("/signup", next)}
+              className="text-foreground underline underline-offset-2"
+            >
+              Create an account
+            </Link>
+          )}
         </p>
       </form>
     </>
