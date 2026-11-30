@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="docs/media/demo-light.mp4">
+  <a href="https://augusdogus.github.io/bedside.news/media/demo-light.mp4">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset="docs/media/demo-dark.avif">
       <img src="docs/media/demo-light.avif" width="960" alt="Demo: a reader opens John's Health Updates, enters the password and scrolls a timeline of short updates from the past few days, one with a photo of tulips. Someone who posts then adds an update, Sitting up and asking for coffee, with a photo and notify turned on. It appears at the top of the timeline, and a notification for it arrives on an iPhone lock screen beside the browser. It ends on the page where readers choose notifications on their device or by email.">
@@ -18,7 +18,7 @@
   </a>
 </p>
 
-<p align="center"><sub>Full videos in 4K: <a href="docs/media/demo-light.mp4">light</a> · <a href="docs/media/demo-dark.mp4">dark</a></sub></p>
+<p align="center"><sub>Play the demo in 4K: <a href="https://augusdogus.github.io/bedside.news/media/demo-light.mp4">light</a> · <a href="https://augusdogus.github.io/bedside.news/media/demo-dark.mp4">dark</a></sub></p>
 
 When someone is in the hospital, everyone wants to know how they're doing. One person starts a page, shares its password with family and friends, and posts updates there instead of answering the same texts all day.
 
