@@ -194,7 +194,7 @@ export function usePushSubscription(
   async function test(subscription: PushSubscription) {
     setBusy(true);
     setNotice(null);
-    const result = await sendTestPush(slug, subscription.toJSON());
+    const result = await sendTestPush(slug, subscription.endpoint);
     setBusy(false);
     setNotice(
       result.ok

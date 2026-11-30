@@ -43,4 +43,42 @@ describe("PushSubscriptionInput.parse", () => {
     ).toBeNull();
     expect(PushSubscriptionInput.parse(null)).toBeNull();
   });
+
+  test("accepts endpoints on known push services", () => {
+    for (const endpoint of [
+      "https://fcm.googleapis.com/fcm/send/abc:def",
+      "https://updates.push.services.mozilla.com/wpush/v2/gAAAA",
+      "https://web.push.apple.com/QGuQyavXutnMei1rNcRhPpw",
+      "https://wns2-par02p.notify.windows.com/w/?token=abc",
+    ]) {
+      expect(
+        PushSubscriptionInput.parse({ ...valid, endpoint })?.endpoint,
+      ).toBe(endpoint);
+    }
+  });
+
+  test("rejects endpoints anywhere else", () => {
+    for (const endpoint of [
+      "https://example.com/push",
+      "https://fcm.googleapis.com.evil.example/x",
+      "https://evilfcm.googleapis.com/x",
+      "https://notify.windows.com.evil.example/x",
+      "https://mozilla.com/x",
+      "https://web.push.apple.com:8443/x",
+      "https://user:pass@web.push.apple.com/x",
+      "https://192.168.0.1/x",
+    ]) {
+      expect(PushSubscriptionInput.parse({ ...valid, endpoint })).toBeNull();
+    }
+  });
+
+  test("parseEndpoint checks a bare endpoint the same way", () => {
+    expect(PushSubscriptionInput.parseEndpoint(valid.endpoint)).toBe(
+      valid.endpoint,
+    );
+    expect(
+      PushSubscriptionInput.parseEndpoint("https://example.com/x"),
+    ).toBeNull();
+    expect(PushSubscriptionInput.parseEndpoint(42)).toBeNull();
+  });
 });
