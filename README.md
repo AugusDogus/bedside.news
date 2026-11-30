@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="docs/media/landing.png" width="960" alt="The Bedside News home page, next to a sample page called John's Health Updates with two updates">
+  <a href="docs/media/demo.mp4"><img src="docs/media/demo.webp" width="960" alt="Demo: on the Bedside News home page the sample page changes color, then someone starts a page for Margaret, sets a reader password, picks a color, writes a first update, creates an account and gets the link and password to share. A reader then enters the password, reads the timeline with a photo of tulips, and opens the page's notification options for this device or email."></a>
 </p>
 
 When someone is in the hospital, everyone wants to know how they're doing. One person starts a page, shares its password with family and friends, and posts updates there instead of answering the same texts all day.
