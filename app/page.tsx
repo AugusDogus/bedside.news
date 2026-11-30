@@ -45,11 +45,7 @@ export default function Home() {
 
       <section className="mx-auto grid w-full max-w-6xl items-center gap-16 px-6 pt-14 pb-20 md:pt-20 lg:grid-cols-[1.1fr_0.9fr] lg:gap-10 lg:pb-28">
         <div>
-          <p className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-sm text-ink-soft">
-            <span aria-hidden className="size-1.5 rounded-full bg-tint" />
-            Free for everyone. No ads.
-          </p>
-          <h1 className="mt-6 max-w-2xl font-serif text-[clamp(2.6rem,6.5vw,4.75rem)] leading-[1] font-medium text-balance">
+          <h1 className="max-w-2xl font-serif text-[clamp(2.6rem,6.5vw,4.75rem)] leading-[1] font-medium text-balance">
             One place for updates on someone you love.
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-8 text-ink-soft">
@@ -70,7 +66,7 @@ export default function Home() {
             </a>
           </div>
           <ul className="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-sm text-muted-foreground">
-            <Reassurance>Free, with no paid plans</Reassurance>
+            <Reassurance>Free for everyone, no ads</Reassurance>
             <Reassurance>Nothing for family to install</Reassurance>
             <Reassurance>Ready in a minute</Reassurance>
           </ul>

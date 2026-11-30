@@ -46,10 +46,9 @@ export function LandingPreview() {
               How <span className="text-tint transition-colors">John</span> is
               doing.
             </p>
-            <div className="mt-3 flex gap-4 text-[0.8rem] text-tint-deep/80 underline decoration-1 underline-offset-[0.2em]">
-              <span>Get notifications</span>
-              <span>Get an email</span>
-            </div>
+            <p className="mt-3 text-[0.8rem] text-tint-deep/80 underline decoration-1 underline-offset-[0.2em]">
+              Get notified about new updates
+            </p>
           </div>
 
           <ol className="relative mt-5 px-5 pb-6">

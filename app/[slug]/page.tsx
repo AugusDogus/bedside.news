@@ -49,17 +49,18 @@ async function PageView({ rawSlug }: { rawSlug: string }) {
           How <span className="text-tint">{page.name}</span> is doing.
         </h1>
         <div className="mt-6 flex flex-col items-start gap-2">
-          {vapidPublicKey !== null && (
+          {vapidPublicKey !== null ? (
             <NotifyLink
               slug={page.slug}
               vapidPublicKey={vapidPublicKey}
               linkClassName={heroLink}
             />
-          )}
-          {Email.isEnabled() && (
-            <Link href={`/${page.slug}/subscribe`} className={heroLink}>
-              Get an email when there&apos;s a new update
-            </Link>
+          ) : (
+            Email.isEnabled() && (
+              <Link href={`/${page.slug}/notifications`} className={heroLink}>
+                Get notified about new updates
+              </Link>
+            )
           )}
         </div>
       </section>

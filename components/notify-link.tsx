@@ -11,10 +11,11 @@ import { Device } from "@/lib/device";
 
 const LABEL = "Get notified about new updates";
 
-// The home page's notifications entry point. Where the browser can subscribe
-// directly (Android, computers, the installed iPhone app) it turns notifications
-// on in place; elsewhere (iPhone in Safari, unsupported browsers) it links to
-// /[slug]/notifications, which has the walkthrough or explanation.
+// The page's one notifications entry point. It links to /[slug]/notifications,
+// where readers choose notifications on this device, email, or both. Two
+// cases stay in place: once notifications are on it says so, and in the
+// installed Home Screen app (the last step of the iPhone walkthrough) it turns
+// them on directly.
 export function NotifyLink({
   slug,
   vapidPublicKey,
@@ -98,14 +99,9 @@ function InPlaceNotify({
       </span>
     </button>
   ) : (
-    <button
-      type="button"
-      onClick={turnOn}
-      disabled={busy || state.kind === "checking"}
-      className={linkClassName}
-    >
-      {busy ? "Turning on…" : LABEL}
-    </button>
+    <Link href={`/${slug}/notifications`} className={linkClassName}>
+      {LABEL}
+    </Link>
   );
 
   return (
