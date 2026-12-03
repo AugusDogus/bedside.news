@@ -5,7 +5,7 @@
 <h1 align="center">Bedside News</h1>
 
 <p align="center">
-  Private pages for updates on someone you love. Free, with no ads.<br>
+  A private page for sharing updates with family and friends when someone is in the hospital. It's free and has no ads.<br>
   Live at <a href="https://bedside.news">bedside.news</a>.
 </p>
 
