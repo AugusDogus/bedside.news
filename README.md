@@ -20,12 +20,12 @@
 
 <p align="center"><sub>Play the demo in 4K: <a href="https://augusdogus.github.io/bedside.news/media/demo-light.mp4">light</a> · <a href="https://augusdogus.github.io/bedside.news/media/demo-dark.mp4">dark</a></sub></p>
 
-When someone is in the hospital, everyone wants to know how they're doing. One person starts a page, shares its password with family and friends, and posts updates there instead of answering the same texts all day.
+When someone is in the hospital, everyone wants to know how they're doing. One person starts a page, shares its link (and a password, if they set one) with family and friends, and posts updates there instead of answering the same texts all day.
 
 ## Features
 
 - **A page per person** at `bedside.news/<name>`, in a color its owner picks, with its own tab icon and Home Screen app.
-- **Nothing for readers to install.** They open the link and enter the page's password. No account needed.
+- **Nothing for readers to install.** They open the link, and enter the page's password if it has one. No account needed.
 - **Notifications or email** for new updates, whichever each reader prefers. Emails carry an update's title and a link, never the update itself.
 - **A few people can post,** by invitation, with photos. Location and camera details are stripped on upload.
 - **Set up a whole page before signing up,** first update included.

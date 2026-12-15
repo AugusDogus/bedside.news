@@ -81,7 +81,7 @@ export function PostComposer({
             New update
           </DialogTitle>
           <DialogDescription className="mt-1">
-            Everyone with the page password will see this.
+            Everyone who can read the page will see this.
           </DialogDescription>
           {notice !== null ? (
             <div className="mt-6 flex flex-col gap-5">

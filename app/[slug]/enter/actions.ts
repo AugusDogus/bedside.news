@@ -21,6 +21,7 @@ export async function enter(
 ): Promise<EnterState> {
   const page = await Pages.find(slug);
   if (page === null) return { status: "page-gone" };
+  if (Access.isOpen(page)) redirect(`/${page.slug}`);
 
   const counted = await GuessLimit.attempt(page.id);
   if (!counted.ok) {

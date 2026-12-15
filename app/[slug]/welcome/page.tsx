@@ -6,6 +6,7 @@ import { CopyButton } from "@/components/copy-button";
 import { PageHeader } from "@/components/page-header";
 import { PageTheme } from "@/components/page-theme";
 import { buttonVariants } from "@/components/ui/button";
+import { Access } from "@/lib/access";
 import { Account } from "@/lib/account";
 import { PageRoute } from "@/lib/page-route";
 import { SiteUrl } from "@/lib/site-url";
@@ -46,6 +47,7 @@ async function Welcome({
   }
 
   const link = SiteUrl.absolute(`/${page.slug}`);
+  const open = Access.isOpen(page);
   const both = `${page.title}\n${link}\nPassword: ${page.viewerPassword}`;
 
   return (
@@ -57,9 +59,9 @@ async function Welcome({
           {page.name}&apos;s page is live.
         </h1>
         <p className="mt-4 text-lg text-ink-soft">
-          Send family and friends the link and the password. They&apos;ll type
-          the password once on each device, and can turn on notifications from
-          the page.
+          {open
+            ? "Send family and friends the link. Anyone with it can read the page and turn on notifications there."
+            : "Send family and friends the link and the password. They'll type the password once on each device, and can turn on notifications from the page."}
         </p>
 
         {updateUnsaved && (
@@ -73,13 +75,17 @@ async function Welcome({
           <ShareRow term="Link" detail={SiteUrl.display(`/${page.slug}`)}>
             <CopyButton text={link} label="Copy" />
           </ShareRow>
-          <ShareRow term="Password" detail={page.viewerPassword}>
-            <CopyButton text={page.viewerPassword} label="Copy" />
-          </ShareRow>
+          {!open && (
+            <ShareRow term="Password" detail={page.viewerPassword}>
+              <CopyButton text={page.viewerPassword} label="Copy" />
+            </ShareRow>
+          )}
         </dl>
-        <div className="mt-4">
-          <CopyButton text={both} label="Copy both, ready to send" />
-        </div>
+        {!open && (
+          <div className="mt-4">
+            <CopyButton text={both} label="Copy both, ready to send" />
+          </div>
+        )}
 
         <div className="mt-12 flex flex-wrap items-center gap-x-6 gap-y-4">
           <Link

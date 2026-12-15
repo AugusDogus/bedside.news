@@ -69,11 +69,13 @@ export function SettingsForm({
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label htmlFor="viewerPassword">Password for readers</Label>
+        <Label htmlFor="viewerPassword">
+          Password for readers
+          <span className="font-normal text-muted-foreground">(optional)</span>
+        </Label>
         <Input
           id="viewerPassword"
           name="viewerPassword"
-          required
           autoComplete="off"
           defaultValue={values.viewerPassword}
           aria-invalid={invalid("viewerPassword")}
@@ -81,9 +83,10 @@ export function SettingsForm({
           className="h-10 bg-background"
         />
         <p id="viewerPassword-hint" className="text-xs text-muted-foreground">
-          A new password needs at least {PAGE_LIMITS.viewerPasswordMin}{" "}
-          characters. Changing it signs out everyone who entered the old one.
-          They&apos;ll need the new password to keep reading.
+          Leave it blank so anyone with the link can read. A new password needs
+          at least {PAGE_LIMITS.viewerPasswordMin} characters. Changing it
+          signs out everyone who entered the old one. They&apos;ll need the new
+          password to keep reading.
         </p>
       </div>
 
@@ -115,8 +118,10 @@ export function SettingsForm({
       {state.status === "saved" && (
         <p role="status" className="text-sm text-tint-deep">
           Saved.
-          {state.passwordChanged &&
+          {state.password === "changed" &&
             " Readers will need the new password next time they visit."}
+          {state.password === "removed" &&
+            " Anyone with the link can read the page now."}
         </p>
       )}
 

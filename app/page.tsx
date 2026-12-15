@@ -85,12 +85,12 @@ export default function Home() {
           </SectionHeading>
           <ol className="mt-12 grid gap-10 md:grid-cols-3 md:gap-8">
             <Step number={1} title="Start a page">
-              Enter their first name and choose a password. The page lives at an
-              address like bedside.news/john.
+              Enter their first name, and a password if you want one. The page
+              lives at an address like bedside.news/john.
             </Step>
-            <Step number={2} title="Share the link and password">
-              Send them to family and friends however you like. Readers
-              don&apos;t need an account or an app.
+            <Step number={2} title="Share the link">
+              Send it to family and friends however you like, with the password
+              if you set one. Readers don&apos;t need an account or an app.
             </Step>
             <Step number={3} title="Post updates">
               Write from any phone or computer. Readers get a notification or an
@@ -105,10 +105,11 @@ export default function Home() {
           Less time answering texts, more time with them.
         </SectionHeading>
         <div className="mt-12 grid gap-4 md:grid-cols-2">
-          <Feature title="Private by default">
-            Only people with the password can read the page. It&apos;s hidden
-            from search engines, photos lose their location before they&apos;re
-            saved, and link previews show only the page&apos;s title.
+          <Feature title="You choose who reads it">
+            Add a password so only the people you give it to can read the page.
+            Either way, it&apos;s hidden from search engines, photos lose their
+            location before they&apos;re saved, and link previews show only the
+            page&apos;s title.
           </Feature>
           <Feature title="Everyone hears at once">
             Readers can turn on notifications on their phone or get an email for

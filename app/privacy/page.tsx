@@ -10,7 +10,8 @@ export default function PrivacyPage() {
   return (
     <LegalPage title="Privacy Policy">
       <p>
-        {BRAND} hosts private, password-protected pages where families share
+        {BRAND} hosts unlisted pages, password-protected if their owners choose,
+        where families share
         updates on someone they love. This policy explains what we collect and
         how we use it.
       </p>

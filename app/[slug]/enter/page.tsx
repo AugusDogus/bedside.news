@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { PageTheme } from "@/components/page-theme";
 import { Wordmark } from "@/components/wordmark";
+import { Access } from "@/lib/access";
 import { PageRoute } from "@/lib/page-route";
 import { ReturnPath } from "@/lib/return-path";
 import { EnterForm } from "./enter-form";
@@ -23,6 +25,7 @@ export default function EnterPage({ params }: PageProps<"/[slug]/enter">) {
 
 async function Enter({ rawSlug }: { rawSlug: string }) {
   const page = await PageRoute.page(rawSlug);
+  if (Access.isOpen(page)) redirect(`/${page.slug}`);
   return (
     <PageTheme color={page.color}>
       <header className="mx-auto flex h-16 w-full max-w-6xl items-center px-6">

@@ -265,7 +265,7 @@ function Flow({
         {step === "access" && (
           <StepForm
             title="Who can read it?"
-            lead="Anyone with the password can read the page, with no account or app. Share it with the people you'd tell in person."
+            lead="Readers never need an account or app. Add a password to share with the people you'd tell in person, or leave it blank so anyone with the link can read."
             onSubmit={onContinue}
             onBack={() => goTo("who")}
             error={error}
@@ -273,6 +273,7 @@ function Flow({
             <Field
               id="viewerPassword"
               label="Password for readers"
+              optional
               hint={`At least ${PAGE_LIMITS.viewerPasswordMin} characters. It isn't case sensitive. Don't reuse a password you use elsewhere.`}
             >
               <Input
@@ -383,7 +384,10 @@ function Flow({
               <Summary
                 term="Password"
                 onEdit={() => goTo("access")}
-                detail={draft.viewerPassword}
+                detail={
+                  draft.viewerPassword.trim() ||
+                  "None, anyone with the link can read"
+                }
               />
               <Summary
                 term="Time zone"

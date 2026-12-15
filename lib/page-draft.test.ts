@@ -60,6 +60,9 @@ describe("PageDraft.stepError", () => {
         ?.field,
     ).toBe("timeZone");
     expect(PageDraft.stepError("access", filled)).toBe(null);
+    expect(
+      PageDraft.stepError("access", { ...filled, viewerPassword: "" }),
+    ).toBe(null);
   });
 
   test("lets the first update be skipped, but not half written", () => {
@@ -101,7 +104,7 @@ describe("PageDraft.toPublish", () => {
   });
 
   test("points back to the step that needs fixing", () => {
-    const result = PageDraft.toPublish({ ...filled, viewerPassword: "" });
+    const result = PageDraft.toPublish({ ...filled, viewerPassword: "x" });
     expect(result.ok ? null : result.error).toEqual({
       step: "access",
       field: "viewerPassword",

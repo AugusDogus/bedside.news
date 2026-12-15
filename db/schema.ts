@@ -20,7 +20,8 @@ export const pages = sqliteTable("pages", {
   // Shown in the header, link previews and notifications, e.g. "John's Health Updates".
   title: text("title").notNull(),
   // The shared password readers enter. Kept as typed so owners can see and
-  // share it; compared case-insensitively (lib/access.ts).
+  // share it; compared case-insensitively (lib/access.ts). Empty when the
+  // page has no password and anyone with the link can read it.
   viewerPassword: text("viewer_password").notNull(),
   // IANA zone that post times are shown in, e.g. America/Chicago.
   timeZone: text("time_zone").notNull(),

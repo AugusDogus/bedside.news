@@ -21,7 +21,8 @@ export default function TermsPage() {
   return (
     <LegalPage title="Terms of Service">
       <p>
-        {BRAND} hosts private, password-protected pages where families share
+        {BRAND} hosts unlisted pages, password-protected if their owners choose,
+        where families share
         updates on someone they love. By using {BRAND}, whether you start a
         page, post to one, read one or sign up for its notifications, you agree
         to these terms.
@@ -53,8 +54,9 @@ export default function TermsPage() {
           legal representative.
         </li>
         <li>
-          Anyone with a page&apos;s password can read it. Its owners decide who
-          gets the password and can change it at any time. We can&apos;t control
+          Anyone with a page&apos;s password can read it, or anyone with its
+          link if it has no password. Its owners decide who gets the password
+          and can add, change or remove it at any time. We can&apos;t control
           what readers do with what they see.
         </li>
         <li>

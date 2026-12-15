@@ -31,6 +31,14 @@ describe("Access", () => {
     ).toBe(false);
   });
 
+  test("opens a page without a password to anyone, and no guess matches it", () => {
+    const open = { id: "page-1", viewerPassword: "" };
+    expect(Access.isOpen(open)).toBe(true);
+    expect(Access.isOpen(page)).toBe(false);
+    expect(Access.passwordMatches(open, "")).toBe(false);
+    expect(Access.passwordMatches(open, "anything")).toBe(false);
+  });
+
   test("names each page's cookie separately", () => {
     expect(Access.cookieName("a")).not.toBe(Access.cookieName("b"));
   });

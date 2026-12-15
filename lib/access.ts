@@ -3,7 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 // Readers get into a page with its shared password. Entering it sets a cookie
 // for that page only, holding an HMAC of the page and its password: it can't
 // be forged without the server secret, and changing the password signs every
-// reader out.
+// reader out. A page with no password (blank) is open to anyone with the link.
 
 const COOKIE_PREFIX = "bn_read_";
 const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 365;
@@ -41,8 +41,15 @@ function tokenFor(page: Readable): string {
     .digest("hex");
 }
 
+function isOpen(page: Readable): boolean {
+  return normalize(page.viewerPassword) === "";
+}
+
 function passwordMatches(page: Readable, attempt: string): boolean {
-  return safeEqual(normalize(attempt), normalize(page.viewerPassword));
+  return (
+    !isOpen(page) &&
+    safeEqual(normalize(attempt), normalize(page.viewerPassword))
+  );
 }
 
 function tokenMatches(page: Readable, value: string | undefined): boolean {
@@ -50,6 +57,7 @@ function tokenMatches(page: Readable, value: string | undefined): boolean {
 }
 
 export const Access = {
+  isOpen,
   cookieName,
   tokenFor,
   passwordMatches,

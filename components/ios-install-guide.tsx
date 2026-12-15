@@ -79,7 +79,7 @@ const STEPS_IOS_26: Step[] = [
     scene: "home",
     tap: "icon",
     title: "Open {name} from your Home Screen",
-    detail: "Enter the password once more, then turn on notifications.",
+    detail: "If it asks for the password, enter it once more. Then turn on notifications.",
   },
 ];
 
@@ -101,7 +101,7 @@ const STEPS_LEGACY: Step[] = [
     scene: "home",
     tap: "icon",
     title: "Open {name} from your Home Screen",
-    detail: "Enter the password once more, then turn on notifications.",
+    detail: "If it asks for the password, enter it once more. Then turn on notifications.",
   },
 ];
 

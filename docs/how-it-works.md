@@ -4,7 +4,7 @@
 
 - **Pages** are Better Auth organizations. The organization holds the page's name and address (`slug`); the `pages` table holds its title, reader password, color and time zone. Addresses come from the person's first name and are numbered only when taken (`john`, `john-2`).
 - **Members** sign in with an account and can post. Owners and admins also change settings, invite people and manage API keys. Owners can delete the page.
-- **Readers** don't need an account. They enter the page's password, which sets a cookie for that page only. Changing the password signs every reader out.
+- **Readers** don't need an account. They enter the page's password, which sets a cookie for that page only. Changing the password signs every reader out. A page with no password (it's optional) is open to anyone with the link.
 - **Sign-in** is email and password. Google sign-in appears when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set, and emailed sign-in links appear when email is configured.
 - **Starting a page** (`/new`) walks through who it's for, the password, the color and a first update, all kept in the browser until the last step asks for an account and publishes it.
 

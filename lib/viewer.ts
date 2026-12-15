@@ -5,7 +5,8 @@ import { Account } from "@/lib/account";
 import { Pages, type Page, type PageRole } from "@/lib/pages";
 
 // Who is looking at a page. Members are signed-in accounts on the page's
-// organization; readers entered the page's shared password.
+// organization; readers entered the page's shared password, or the page has
+// none.
 export type Viewer =
   | { kind: "none" }
   | { kind: "reader" }
@@ -18,6 +19,7 @@ async function of(page: Pick<Page, "id" | "viewerPassword">): Promise<Viewer> {
     const role = await Pages.roleOf(page.id, account.id);
     if (role) return { kind: "member", role, accountId: account.id };
   }
+  if (Access.isOpen(page)) return { kind: "reader" };
   const token = (await cookies()).get(Access.cookieName(page.id))?.value;
   return Access.tokenMatches(page, token)
     ? { kind: "reader" }

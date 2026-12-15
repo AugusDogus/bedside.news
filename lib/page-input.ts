@@ -6,8 +6,8 @@ import { PageColor } from "@/lib/page-color";
 export const PAGE_LIMITS = {
   name: 60,
   title: 80,
-  // For new or changed passwords. Pages made when the minimum was 3 keep
-  // their shorter password until someone changes it.
+  // For new or changed passwords; blank means no password. Pages made when
+  // the minimum was 3 keep their shorter password until someone changes it.
   viewerPasswordMin: 6,
   viewerPasswordMax: 100,
 } as const;
@@ -16,6 +16,7 @@ export type PageSettingsInput = {
   // The person the page is about, as people call them, e.g. "John".
   name: string;
   title: string;
+  // Blank: no password, so anyone with the link can read the page.
   viewerPassword: string;
   timeZone: string;
   color: PageColor;
@@ -88,10 +89,11 @@ const CHECKS: Record<
       : null,
   viewerPassword: ({ viewerPassword }, { currentPassword }) => {
     if (
+      viewerPassword !== "" &&
       viewerPassword.length < PAGE_LIMITS.viewerPasswordMin &&
-      !(viewerPassword !== "" && viewerPassword === currentPassword)
+      viewerPassword !== currentPassword
     ) {
-      return `Use a password of at least ${PAGE_LIMITS.viewerPasswordMin} characters. Everyone you share the page with will type it.`;
+      return `Use a password of at least ${PAGE_LIMITS.viewerPasswordMin} characters, or leave it blank so anyone with the link can read the page.`;
     }
     if (viewerPassword.length > PAGE_LIMITS.viewerPasswordMax) {
       return `Keep the password under ${PAGE_LIMITS.viewerPasswordMax} characters.`;

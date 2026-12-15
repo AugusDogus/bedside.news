@@ -51,8 +51,14 @@ describe("PageInput.fromForm", () => {
     expect(field({ viewerPassword: "ab" })).toBe("viewerPassword");
     expect(field({ viewerPassword: "abcde" })).toBe("viewerPassword");
     expect(field({ viewerPassword: "abcdef" })).toBe(null);
+    expect(field({ viewerPassword: "x".repeat(101) })).toBe("viewerPassword");
     expect(field({ timeZone: "Mars/Olympus" })).toBe("timeZone");
     expect(field({ timeZone: "" })).toBe("timeZone");
+  });
+
+  test("allows no password, so anyone with the link can read", () => {
+    const open = PageInput.fromForm(form({ ...valid, viewerPassword: "  " }));
+    expect(open.ok && open.value.viewerPassword).toBe("");
   });
 
   test("keeps a page's older short password only while it's unchanged", () => {

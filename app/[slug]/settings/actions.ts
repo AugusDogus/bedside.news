@@ -15,7 +15,7 @@ export type SettingsState =
       field: PageInputField | null;
       values: SettingsValues;
     }
-  | { status: "saved"; passwordChanged: boolean };
+  | { status: "saved"; password: "unchanged" | "changed" | "removed" };
 
 export async function saveSettings(
   slug: string,
@@ -67,8 +67,14 @@ export async function saveSettings(
     };
   }
   updateTag(Pages.tagFor(page.slug));
+  const password = parsed.value.viewerPassword;
   return {
     status: "saved",
-    passwordChanged: parsed.value.viewerPassword !== page.viewerPassword,
+    password:
+      password === page.viewerPassword
+        ? "unchanged"
+        : password === ""
+          ? "removed"
+          : "changed",
   };
 }
