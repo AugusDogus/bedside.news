@@ -1,3 +1,5 @@
+import { z } from "zod";
+import { ApiInput, type ApiInputError, type Result } from "@/lib/api-input";
 import { POST_LIMITS } from "@/lib/post-limits";
 
 // Parsing and validation for post content, shared by the post form and the
@@ -9,8 +11,7 @@ export type PostField = keyof PostInput;
 
 export type PostInputError = { field: PostField; message: string };
 
-// API input can also fail on fields the form doesn't have, or unknown fields.
-export type ApiInputError = { field: string | null; message: string };
+export type { ApiInputError };
 
 export type CreatePostInput = PostInput & {
   // When the update happened; defaults to now. Lets posts be backdated.
@@ -21,172 +22,106 @@ export type CreatePostInput = PostInput & {
 
 export type UpdatePostInput = Partial<PostInput> & { createdAt?: Date };
 
-type Result<T, E> = { ok: true; value: T } | { ok: false; error: E };
+const title = ApiInput.string("title", "Add a short title for the update.")
+  .trim()
+  .min(1, "Add a short title for the update.")
+  .max(POST_LIMITS.title, `Keep this under ${POST_LIMITS.title} characters.`)
+  .describe("Short headline for the update.");
 
-function checkTitle(title: string): PostInputError | null {
-  if (!title) {
-    return { field: "title", message: "Add a short title for the update." };
-  }
-  if (title.length > POST_LIMITS.title) {
-    return {
-      field: "title",
-      message: `Keep this under ${POST_LIMITS.title} characters.`,
-    };
-  }
-  return null;
-}
-
-function checkBody(body: string): PostInputError | null {
-  return body.length > POST_LIMITS.body
-    ? {
-        field: "body",
-        message: `Keep this under ${POST_LIMITS.body} characters.`,
-      }
-    : null;
-}
-
-function readField(formData: FormData, field: PostField): string {
-  const value = formData.get(field);
-  return typeof value === "string" ? value.trim() : "";
-}
-
-function fromForm(formData: FormData): Result<PostInput, PostInputError> {
-  const input: PostInput = {
-    title: readField(formData, "title"),
-    body: readField(formData, "body"),
-  };
-  const error = checkTitle(input.title) ?? checkBody(input.body);
-  return error ? { ok: false, error } : { ok: true, value: input };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function unknownFields(
-  json: Record<string, unknown>,
-  allowed: readonly string[],
-): ApiInputError | null {
-  const extra = Object.keys(json).filter((key) => !allowed.includes(key));
-  return extra.length === 0
-    ? null
-    : {
-        field: extra[0],
-        message: `Unknown field(s): ${extra.join(", ")}. Allowed: ${allowed.join(", ")}.`,
-      };
-}
-
-function parseString(
-  json: Record<string, unknown>,
-  field: PostField,
-): Result<string | undefined, ApiInputError> {
-  const value = json[field];
-  if (value === undefined) return { ok: true, value: undefined };
-  if (typeof value !== "string") {
-    return {
-      ok: false,
-      error: { field, message: `"${field}" must be a string.` },
-    };
-  }
-  return { ok: true, value: value.trim() };
-}
+const body = ApiInput.string("body", '"body" must be a string.')
+  .trim()
+  .max(POST_LIMITS.body, `Keep this under ${POST_LIMITS.body} characters.`)
+  .describe(
+    "Plain text. [text](https://…) renders as a link (http and https only).",
+  );
 
 // Requires an explicit timezone so "2:23 PM" can't silently mean UTC.
 const ISO_WITH_ZONE =
   /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/;
 
-function parseCreatedAt(
-  value: unknown,
-): Result<Date | undefined, ApiInputError> {
-  if (value === undefined) return { ok: true, value: undefined };
-  const date =
-    typeof value === "string" && ISO_WITH_ZONE.test(value)
-      ? new Date(value)
-      : null;
-  if (date === null || Number.isNaN(date.getTime())) {
+const CREATED_AT_MESSAGE =
+  '"createdAt" must be an ISO 8601 time with a timezone, like "2026-10-24T14:23:00-05:00".';
+
+const createdAt = z
+  .string({ error: CREATED_AT_MESSAGE })
+  .regex(ISO_WITH_ZONE, CREATED_AT_MESSAGE)
+  .refine((value) => !Number.isNaN(new Date(value).getTime()), {
+    error: CREATED_AT_MESSAGE,
+  })
+  .transform((value) => new Date(value))
+  .describe(
+    "When the update happened, as ISO 8601 with a timezone. Defaults to now.",
+  );
+
+const createSchema = ApiInput.object({
+  title,
+  body: body.default(""),
+  createdAt: createdAt.optional(),
+  notify: z
+    .boolean({ error: '"notify" must be true or false.' })
+    .default(false)
+    .describe("Notify subscribers by push and email."),
+});
+
+const updateSchema = ApiInput.object({
+  title: title.optional(),
+  body: body.optional(),
+  createdAt: createdAt.optional(),
+}).refine(
+  (update) =>
+    update.title !== undefined ||
+    update.body !== undefined ||
+    update.createdAt !== undefined,
+  'Nothing to change. Send at least one of "title", "body", "createdAt".',
+);
+
+function readField(formData: FormData, field: PostField): string {
+  const value = formData.get(field);
+  return typeof value === "string" ? value : "";
+}
+
+function fromForm(formData: FormData): Result<PostInput, PostInputError> {
+  const parsedTitle = title.safeParse(readField(formData, "title"));
+  if (!parsedTitle.success) {
     return {
       ok: false,
       error: {
-        field: "createdAt",
-        message:
-          '"createdAt" must be an ISO 8601 time with a timezone, like "2026-10-24T14:23:00-05:00".',
+        field: "title",
+        message: ApiInput.firstError(parsedTitle.error).message,
       },
     };
   }
-  return { ok: true, value: date };
+  const parsedBody = body.safeParse(readField(formData, "body"));
+  if (!parsedBody.success) {
+    return {
+      ok: false,
+      error: {
+        field: "body",
+        message: ApiInput.firstError(parsedBody.error).message,
+      },
+    };
+  }
+  return { ok: true, value: { title: parsedTitle.data, body: parsedBody.data } };
 }
 
 function parseCreate(json: unknown): Result<CreatePostInput, ApiInputError> {
-  if (!isRecord(json)) {
-    return {
-      ok: false,
-      error: { field: null, message: "Send a JSON object." },
-    };
-  }
-  const extra = unknownFields(json, ["title", "body", "createdAt", "notify"]);
-  if (extra) return { ok: false, error: extra };
-
-  const title = parseString(json, "title");
-  if (!title.ok) return title;
-  const body = parseString(json, "body");
-  if (!body.ok) return body;
-  const createdAt = parseCreatedAt(json.createdAt);
-  if (!createdAt.ok) return createdAt;
-  if (json.notify !== undefined && typeof json.notify !== "boolean") {
-    return {
-      ok: false,
-      error: { field: "notify", message: '"notify" must be true or false.' },
-    };
-  }
-
-  const input: PostInput = { title: title.value ?? "", body: body.value ?? "" };
-  const error = checkTitle(input.title) ?? checkBody(input.body);
-  if (error) return { ok: false, error };
-  return {
-    ok: true,
-    value: {
-      ...input,
-      createdAt: createdAt.value ?? null,
-      notify: json.notify === true,
-    },
-  };
+  const parsed = ApiInput.parse(createSchema, json);
+  return parsed.ok
+    ? {
+        ok: true,
+        value: { ...parsed.value, createdAt: parsed.value.createdAt ?? null },
+      }
+    : parsed;
 }
 
 function parseUpdate(json: unknown): Result<UpdatePostInput, ApiInputError> {
-  if (!isRecord(json)) {
-    return {
-      ok: false,
-      error: { field: null, message: "Send a JSON object." },
-    };
-  }
-  const extra = unknownFields(json, ["title", "body", "createdAt"]);
-  if (extra) return { ok: false, error: extra };
-
-  const title = parseString(json, "title");
-  if (!title.ok) return title;
-  const body = parseString(json, "body");
-  if (!body.ok) return body;
-  const createdAt = parseCreatedAt(json.createdAt);
-  if (!createdAt.ok) return createdAt;
-
-  const update: UpdatePostInput = {};
-  if (title.value !== undefined) update.title = title.value;
-  if (body.value !== undefined) update.body = body.value;
-  if (createdAt.value !== undefined) update.createdAt = createdAt.value;
-  if (Object.keys(update).length === 0) {
-    return {
-      ok: false,
-      error: {
-        field: null,
-        message:
-          'Nothing to change. Send at least one of "title", "body", "createdAt".',
-      },
-    };
-  }
-  const error =
-    (update.title !== undefined ? checkTitle(update.title) : null) ??
-    (update.body !== undefined ? checkBody(update.body) : null);
-  return error ? { ok: false, error } : { ok: true, value: update };
+  return ApiInput.parse(updateSchema, json);
 }
 
-export const PostInput = { fromForm, parseCreate, parseUpdate } as const;
+export const PostInput = {
+  createSchema,
+  updateSchema,
+  fromForm,
+  parseCreate,
+  parseUpdate,
+} as const;
