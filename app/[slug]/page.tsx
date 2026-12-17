@@ -1,4 +1,6 @@
+import { cookies } from "next/headers";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { NotifyLink } from "@/components/notify-link";
 import { PageTheme } from "@/components/page-theme";
@@ -13,6 +15,7 @@ import type { Page } from "@/lib/pages";
 import { Pins, type Pin } from "@/lib/pins";
 import { Posts, type Post } from "@/lib/posts";
 import { Push } from "@/lib/push";
+import { ReaderVisit } from "@/lib/reader-visit";
 import { ReturnPath } from "@/lib/return-path";
 import { Viewer } from "@/lib/viewer";
 
@@ -68,7 +71,7 @@ async function PageView({ rawSlug }: { rawSlug: string }) {
       <section className="flex-1 bg-linear-to-b from-background to-surface to-40%">
         <div className="mx-auto w-full max-w-5xl px-6 pb-24">
           <Pinned page={page} viewer={viewer} />
-          <Updates page={page} />
+          <Updates page={page} viewer={viewer} />
         </div>
       </section>
     </PageTheme>
@@ -105,9 +108,22 @@ function HeaderAction({ page, viewer }: { page: Page; viewer: Viewer }) {
   );
 }
 
-async function Updates({ page }: { page: Page }) {
-  const posts = await Posts.listNewestFirst(page.id);
-  return <Timeline posts={posts} timeZone={page.timeZone} />;
+// Readers start oldest first and switch to newest first when they come back
+// (lib/reader-visit.ts). People who post always see the newest first.
+async function Updates({ page, viewer }: { page: Page; viewer: Viewer }) {
+  const [posts, reader] = await Promise.all([
+    Posts.listNewestFirst(page.id),
+    readerOf(page, viewer),
+  ]);
+  return <Timeline posts={posts} timeZone={page.timeZone} reader={reader} />;
+}
+
+async function readerOf(page: Page, viewer: Viewer) {
+  if (Viewer.canPost(viewer)) return null;
+  const cookie = (await cookies()).get(ReaderVisit.COOKIE)?.value;
+  // The visit depends on the current time, so it's never prerendered.
+  await connection();
+  return { slug: page.slug, visit: ReaderVisit.parse(cookie, Date.now()) };
 }
 
 async function Pinned({ page, viewer }: { page: Page; viewer: Viewer }) {

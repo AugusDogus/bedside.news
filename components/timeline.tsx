@@ -1,12 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { PhotoMeta } from "@/lib/photo-input";
 import { PostBody } from "@/lib/post-body";
 import { PostTime } from "@/lib/post-time";
 import type { PostWithPhotos } from "@/lib/posts";
+import { ReaderVisit, type TimelineOrder } from "@/lib/reader-visit";
 
-type Order = "newest" | "oldest";
+// A reader's visit, for choosing the order. Null for people who post.
+type Reader = { slug: string; visit: ReaderVisit } | null;
+
+const ONE_YEAR_SECONDS = 365 * 24 * 60 * 60;
+
+// Remembers this visit for the next one, in a cookie only this page reads.
+function useRecordVisit(reader: Reader) {
+  useEffect(() => {
+    if (reader === null) return;
+    const value = ReaderVisit.cookieAfter(reader.visit, Date.now());
+    const secure = window.location.protocol === "https:" ? "; secure" : "";
+    document.cookie = `${ReaderVisit.COOKIE}=${value}; path=/${reader.slug}; max-age=${ONE_YEAR_SECONDS}; samesite=lax${secure}`;
+  }, [reader]);
+}
 
 function PostDate({ date, timeZone }: { date: Date; timeZone: string }) {
   return (
@@ -72,11 +86,19 @@ function PostPhotos({ photos, title }: { photos: PhotoMeta[]; title: string }) {
 export function Timeline({
   posts,
   timeZone,
+  reader,
 }: {
   posts: PostWithPhotos[];
   timeZone: string;
+  reader: Reader;
 }) {
-  const [order, setOrder] = useState<Order>("newest");
+  const [order, setOrder] = useState<TimelineOrder>(
+    reader === null ? "newest" : ReaderVisit.order(reader.visit),
+  );
+  const [explainSwitch, setExplainSwitch] = useState(
+    reader?.visit.kind === "returning",
+  );
+  useRecordVisit(reader);
   const ordered = order === "newest" ? posts : [...posts].reverse();
 
   if (posts.length === 0) {
@@ -89,11 +111,43 @@ export function Timeline({
 
   return (
     <div>
+      {explainSwitch && posts.length > 1 && (
+        <div
+          role="status"
+          className="mx-auto mb-8 flex max-w-xl flex-col gap-3 rounded-2xl border border-border bg-background/70 px-5 py-4 text-[0.95rem] sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="text-ink-soft">
+            Welcome back. The newest updates are on top now.
+          </p>
+          <div className="flex shrink-0 items-center gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                setOrder("oldest");
+                setExplainSwitch(false);
+              }}
+              className="font-medium text-tint-deep underline decoration-1 underline-offset-[0.2em] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tint-deep"
+            >
+              Start from the beginning
+            </button>
+            <button
+              type="button"
+              onClick={() => setExplainSwitch(false)}
+              className="font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tint-deep"
+            >
+              Got it
+            </button>
+          </div>
+        </div>
+      )}
       <div className="mb-10 flex h-6 justify-start pl-10 md:justify-center md:pl-0">
         {posts.length > 1 && (
           <button
             type="button"
-            onClick={() => setOrder(order === "newest" ? "oldest" : "newest")}
+            onClick={() => {
+              setOrder(order === "newest" ? "oldest" : "newest");
+              setExplainSwitch(false);
+            }}
             className="text-[0.85rem] font-medium text-tint-deep/60 underline decoration-1 underline-offset-[0.2em] transition-colors hover:text-tint-deep focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-tint-deep"
           >
             {order === "newest" ? "Oldest first" : "Newest first"}
