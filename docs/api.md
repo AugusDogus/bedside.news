@@ -2,6 +2,8 @@
 
 Each page has its own API keys, made and revoked under the page's **Settings → API keys**. A key only works for its page.
 
+The OpenAPI 3.1 document is at [`/api/openapi.json`](https://bedside.news/api/openapi.json). Its request and response schemas are generated from the zod schemas the endpoints validate with, so they stay in step with the code.
+
 ```sh
 H="Authorization: Bearer $KEY"
 API=https://bedside.news/api/pages/john

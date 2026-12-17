@@ -50,7 +50,7 @@ function postNotFound(id: number): { ok: false; error: ApiFailure } {
   );
 }
 
-// Response shapes, so they can be described from the same schemas. The *Json
+// Response shapes. The OpenAPI document is generated from these, and the *Json
 // functions below are checked against them.
 
 const PhotoJson = z.object({
