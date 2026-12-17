@@ -24,3 +24,21 @@ curl -H "$H" -X PUT -d '{"title":"…","url":"https://…","postId":42}' $API/pi
 - Unknown fields are rejected. Errors are `{ "error": { "code", "message", "field" } }`.
 - A page can publish 50 posts a day, from the site and the API together. Past that, creating a post answers `429` with code `too_many_posts` and a `Retry-After` header.
 - Changes show on the page immediately. Editing never re-sends notifications.
+
+## MCP
+
+AI assistants can use the same key over MCP (Streamable HTTP) at `https://bedside.news/api/mcp`. The key picks the page, so tools take no page argument.
+
+```json
+{
+  "mcpServers": {
+    "bedside-news": {
+      "type": "http",
+      "url": "https://bedside.news/api/mcp",
+      "headers": { "Authorization": "Bearer <key>" }
+    }
+  }
+}
+```
+
+Tools: `list_posts`, `get_post`, `create_post`, `update_post`, `delete_post`, `get_pin`, `set_pin`, `clear_pin`. They take the same fields as the REST bodies above and follow the same rules. Photos are REST-only for now.

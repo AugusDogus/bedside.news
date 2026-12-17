@@ -15,12 +15,12 @@ import { POSTS_PER_DAY, Posts, type PostWithPhotos } from "@/lib/posts";
 import { Push } from "@/lib/push";
 import { Subscribers } from "@/lib/subscribers";
 
-// What a page's API key can do, for the REST endpoints under
-// app/api/pages/[slug]. Callers have already
+// What a page's API key can do, shared by the REST endpoints
+// (app/api/pages/[slug]) and the MCP server (lib/mcp.ts). Callers have already
 // checked the key belongs to `page`, and parsed input with lib/post-input.ts
 // or lib/pin-input.ts.
 
-// A failure the caller reports, e.g. as an HTTP status.
+// A failure the caller reports as an HTTP status, or an MCP tool error.
 export type ApiFailure = {
   status: 404 | 422 | 429 | 500;
   code: string;
@@ -50,8 +50,8 @@ function postNotFound(id: number): { ok: false; error: ApiFailure } {
   );
 }
 
-// Response shapes. The OpenAPI document is generated from these, and the *Json
-// functions below are checked against them.
+// Response shapes. The OpenAPI document and MCP tool output schemas are
+// generated from these, and the *Json functions below are checked against them.
 
 const PhotoJson = z.object({
   id: z.number().int(),
@@ -138,7 +138,7 @@ async function createPost(
   page: Page,
   input: CreatePostInput,
   photos: NewPhoto[],
-  via: "api",
+  via: "api" | "mcp",
 ): Promise<Result<CreatedPostJson, ApiFailure>> {
   const allowed = await Posts.countNew(page.id);
   if (!allowed.ok) {

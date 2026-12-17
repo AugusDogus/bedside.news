@@ -1,7 +1,8 @@
 import { z } from "zod";
 
-// Shared pieces for parsing API request bodies with zod, so the schemas can
-// also describe the API to tools that read JSON Schema.
+// Shared pieces for parsing API request bodies with zod. The same schemas back
+// the REST endpoints, the OpenAPI document (lib/openapi.ts) and the MCP tools
+// (lib/mcp.ts), so the three can't disagree about what a request looks like.
 
 // `field` is the JSON field to blame (an unknown one included), or null when
 // the failure isn't tied to one field.

@@ -45,7 +45,7 @@ Open `http://localhost:3000` and start a page. It runs on a local SQLite file; e
 
 - [How it works](docs/how-it-works.md): pages, members, readers, invitations and notifications
 - [Self-hosting](docs/self-hosting.md): environment variables, the database, deploying to Vercel
-- [Posts API](docs/api.md): posting, editing and photos with an API key
+- [Posts API](docs/api.md): posting, editing and photos with an API key, plus an OpenAPI spec and an MCP server for AI assistants
 - [Security](docs/security.md): what's private, rate limits and the email budget
 
 AGPL-3.0.

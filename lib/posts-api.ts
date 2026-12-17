@@ -40,11 +40,10 @@ function unauthorized(message: string): Response {
 export type Authorized =
   { ok: true; page: Page } | { ok: false; response: Response };
 
-// Checks the API key, then that it belongs to the page named in the URL.
-export async function authorize(
+// Finds the page whose API key the request carries as a bearer token.
+async function keyPage(
   request: Request,
-  rawSlug: string,
-): Promise<Authorized> {
+): Promise<{ ok: true; pageId: string } | { ok: false; response: Response }> {
   const header = request.headers.get("authorization") ?? "";
   const key = /^Bearer\s+(.+)$/i.exec(header)?.[1]?.trim();
   if (!key) {
@@ -55,8 +54,8 @@ export async function authorize(
       ),
     };
   }
-  const keyPageId = await ApiKeys.pageFor(key);
-  if (keyPageId === null) {
+  const pageId = await ApiKeys.pageFor(key);
+  if (pageId === null) {
     return {
       ok: false,
       response: unauthorized(
@@ -64,6 +63,34 @@ export async function authorize(
       ),
     };
   }
+  return { ok: true, pageId };
+}
+
+// Checks the API key and finds its page, for endpoints without a page in the
+// URL (the MCP server).
+export async function authorizeKey(request: Request): Promise<Authorized> {
+  const key = await keyPage(request);
+  if (!key.ok) return key;
+  const page = await Pages.byId(key.pageId);
+  if (page === null) {
+    return {
+      ok: false,
+      response: unauthorized(
+        "That API key's page no longer exists. Make a key on another page.",
+      ),
+    };
+  }
+  return { ok: true, page };
+}
+
+// Checks the API key, then that it belongs to the page named in the URL.
+export async function authorize(
+  request: Request,
+  rawSlug: string,
+): Promise<Authorized> {
+  const key = await keyPage(request);
+  if (!key.ok) return key;
+  const keyPageId = key.pageId;
   const slug = Slug.parse(rawSlug);
   const page = slug === null ? null : await Pages.bySlug(slug);
   // A key for another page gets the same answer as a missing page.
