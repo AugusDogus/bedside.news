@@ -126,7 +126,11 @@ async function PageApiKeys({ page }: { page: Page }) {
   return (
     <ApiKeysSection
       slug={page.slug}
-      apiBase={SiteUrl.absolute(`/api/pages/${page.slug}`)}
+      urls={{
+        posts: SiteUrl.absolute(`/api/pages/${page.slug}/posts`),
+        mcp: SiteUrl.absolute("/api/mcp"),
+        openApi: SiteUrl.absolute("/api/openapi.json"),
+      }}
       keys={keys.map((key) => ({
         id: key.id,
         label: key.label,

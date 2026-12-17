@@ -25,16 +25,23 @@ export type ApiKeyView = {
   detail: string;
 };
 
+// Where a key is used, all absolute.
+export type ApiUrls = {
+  // e.g. "https://bedside.news/api/pages/john/posts"
+  posts: string;
+  mcp: string;
+  openApi: string;
+};
+
 const initialState: CreateKeyState = { status: "idle" };
 
 export function ApiKeysSection({
   slug,
-  apiBase,
+  urls,
   keys,
 }: {
   slug: string;
-  // e.g. "https://bedside.news/api/pages/john"
-  apiBase: string;
+  urls: ApiUrls;
   keys: ApiKeyView[];
 }) {
   const [error, setError] = useState<string | null>(null);
@@ -47,13 +54,33 @@ export function ApiKeysSection({
 
   return (
     <div className="flex flex-col gap-6">
-      <p className="text-sm text-ink-soft">
-        For scripts and shortcuts that post to this page. Send a key as{" "}
-        <code className="rounded bg-surface px-1">
-          Authorization: Bearer &lt;key&gt;
-        </code>{" "}
-        to <code className="rounded bg-surface px-1">{apiBase}/posts</code>.
-      </p>
+      <div className="flex flex-col gap-3 text-sm text-ink-soft">
+        <p>
+          For scripts, shortcuts and AI assistants that post to this page. Send
+          a key as{" "}
+          <code className="rounded bg-surface px-1">
+            Authorization: Bearer &lt;key&gt;
+          </code>
+          .
+        </p>
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1">
+          <dt>REST</dt>
+          <dd className="truncate font-mono text-xs leading-5">{urls.posts}</dd>
+          <dt>MCP</dt>
+          <dd className="truncate font-mono text-xs leading-5">{urls.mcp}</dd>
+          <dt>Docs</dt>
+          <dd className="truncate">
+            <a
+              href={urls.openApi}
+              target="_blank"
+              rel="noreferrer"
+              className="underline underline-offset-3 hover:text-foreground"
+            >
+              OpenAPI spec
+            </a>
+          </dd>
+        </dl>
+      </div>
       {keys.length > 0 && (
         <ul className="divide-y divide-border border-y border-border">
           {keys.map((key) => (
@@ -116,7 +143,7 @@ export function ApiKeysSection({
           <CreateKeyFlow
             key={attempt}
             slug={slug}
-            apiBase={apiBase}
+            urls={urls}
             onCreated={() => setShowingKey(true)}
             onDone={() => setOpen(false)}
           />
@@ -129,12 +156,12 @@ export function ApiKeysSection({
 // Step one names the key; step two shows it once, in full, until "Done".
 function CreateKeyFlow({
   slug,
-  apiBase,
+  urls,
   onCreated,
   onDone,
 }: {
   slug: string;
-  apiBase: string;
+  urls: ApiUrls;
   onCreated: () => void;
   onDone: () => void;
 }) {
@@ -173,7 +200,24 @@ function CreateKeyFlow({
         <Snippet
           id="new-api-key-curl"
           label="Try it from a terminal"
-          text={`curl -H "Authorization: Bearer ${state.key}" ${apiBase}/posts`}
+          text={`curl -H "Authorization: Bearer ${state.key}" ${urls.posts}`}
+        />
+        <Snippet
+          id="new-api-key-mcp"
+          label="Or connect an AI assistant over MCP"
+          text={JSON.stringify(
+            {
+              mcpServers: {
+                "bedside-news": {
+                  type: "http",
+                  url: urls.mcp,
+                  headers: { Authorization: `Bearer ${state.key}` },
+                },
+              },
+            },
+            null,
+            2,
+          )}
         />
         <Button
           type="button"
