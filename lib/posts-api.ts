@@ -1,8 +1,7 @@
 import "server-only";
 import { ApiKeys } from "@/lib/api-keys";
 import { Pages, type Page } from "@/lib/pages";
-import type { PhotoMeta } from "@/lib/photo-input";
-import type { PostWithPhotos } from "@/lib/posts";
+import type { ApiFailure } from "@/lib/page-api";
 import { Slug } from "@/lib/slug";
 
 // Helpers for the /api/pages/[slug] endpoints: API-key auth and JSON
@@ -15,6 +14,20 @@ export function apiError(
   field: string | null = null,
 ): Response {
   return Response.json({ error: { code, message, field } }, { status });
+}
+
+// The HTTP response for a failed lib/page-api.ts operation.
+export function failureResponse(failure: ApiFailure): Response {
+  const response = apiError(
+    failure.status,
+    failure.code,
+    failure.message,
+    failure.field,
+  );
+  if (failure.retryAfterSeconds !== null) {
+    response.headers.set("Retry-After", String(failure.retryAfterSeconds));
+  }
+  return response;
 }
 
 function unauthorized(message: string): Response {
@@ -92,26 +105,6 @@ export async function readJson(
       ),
     };
   }
-}
-
-export function photoJson(photo: PhotoMeta) {
-  return {
-    id: photo.id,
-    url: `/photos/${photo.id}`,
-    width: photo.width,
-    height: photo.height,
-    alt: photo.alt,
-  };
-}
-
-export function postJson(post: PostWithPhotos) {
-  return {
-    id: post.id,
-    title: post.title,
-    body: post.body,
-    createdAt: post.createdAt.toISOString(),
-    photos: post.photos.map(photoJson),
-  };
 }
 
 // Reads a multipart request's form data, or the error response to send.

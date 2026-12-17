@@ -1,20 +1,18 @@
-import { revalidateTag } from "next/cache";
-import { Photos } from "@/lib/photos";
+import { PageApi } from "@/lib/page-api";
 import { PostInput } from "@/lib/post-input";
-import { Posts } from "@/lib/posts";
 import {
   apiError,
   authorize,
+  failureResponse,
   parseId,
-  postJson,
   readJson,
 } from "@/lib/posts-api";
 
-function notFound(slug: string, rawId: string): Response {
+function notFound(rawId: string): Response {
   return apiError(
     404,
     "not_found",
-    `No post with id ${rawId} on this page. List posts with GET /api/pages/${slug}/posts to find the right id.`,
+    `No post with id ${rawId} on this page. List the page's posts to find the right id.`,
   );
 }
 
@@ -26,10 +24,12 @@ export async function GET(
   const { slug, id: rawId } = await ctx.params;
   const authorized = await authorize(request, slug);
   if (!authorized.ok) return authorized.response;
-  const { page } = authorized;
   const id = parseId(rawId);
-  const post = id === null ? undefined : await Posts.get(page.id, id);
-  return post ? Response.json({ post: postJson(post) }) : notFound(slug, rawId);
+  if (id === null) return notFound(rawId);
+  const post = await PageApi.getPost(authorized.page, id);
+  return post.ok
+    ? Response.json({ post: post.value })
+    : failureResponse(post.error);
 }
 
 // PATCH /api/pages/:slug/posts/:id: edit a post. Body: any of { title, body, createdAt }.
@@ -41,9 +41,8 @@ export async function PATCH(
   const { slug, id: rawId } = await ctx.params;
   const authorized = await authorize(request, slug);
   if (!authorized.ok) return authorized.response;
-  const { page } = authorized;
   const id = parseId(rawId);
-  if (id === null) return notFound(slug, rawId);
+  if (id === null) return notFound(rawId);
 
   const body = await readJson(request);
   if (!body.ok) return body.response;
@@ -56,13 +55,10 @@ export async function PATCH(
       changes.error.field,
     );
   }
-
-  const post = await Posts.update(page.id, id, changes.value);
-  if (!post) return notFound(slug, rawId);
-  revalidateTag(Posts.tagFor(page.id), { expire: 0 });
-  return Response.json({
-    post: postJson({ ...post, photos: await Photos.listForPost(id) }),
-  });
+  const post = await PageApi.updatePost(authorized.page, id, changes.value);
+  return post.ok
+    ? Response.json({ post: post.value })
+    : failureResponse(post.error);
 }
 
 // DELETE /api/pages/:slug/posts/:id (and its photos)
@@ -73,10 +69,10 @@ export async function DELETE(
   const { slug, id: rawId } = await ctx.params;
   const authorized = await authorize(request, slug);
   if (!authorized.ok) return authorized.response;
-  const { page } = authorized;
   const id = parseId(rawId);
-  if (id === null || !(await Posts.remove(page.id, id)))
-    return notFound(slug, rawId);
-  revalidateTag(Posts.tagFor(page.id), { expire: 0 });
-  return new Response(null, { status: 204 });
+  if (id === null) return notFound(rawId);
+  const removed = await PageApi.deletePost(authorized.page, id);
+  return removed.ok
+    ? new Response(null, { status: 204 })
+    : failureResponse(removed.error);
 }

@@ -1,20 +1,14 @@
-import { revalidateTag } from "next/cache";
-import { after } from "next/server";
-import { trackServerEvent } from "@/lib/analytics";
-import { PostInput } from "@/lib/post-input";
-import { POSTS_PER_DAY, Posts } from "@/lib/posts";
+import { PageApi } from "@/lib/page-api";
 import { Photos, type NewPhoto } from "@/lib/photos";
+import { PostInput } from "@/lib/post-input";
 import {
   apiError,
   authorize,
+  failureResponse,
   isMultipart,
-  postJson,
   readForm,
   readJson,
 } from "@/lib/posts-api";
-import { Push } from "@/lib/push";
-import { Email } from "@/lib/email";
-import { Subscribers } from "@/lib/subscribers";
 
 // GET /api/pages/:slug/posts: every post, newest first, with ids for editing.
 export async function GET(
@@ -23,8 +17,7 @@ export async function GET(
 ): Promise<Response> {
   const authorized = await authorize(request, (await ctx.params).slug);
   if (!authorized.ok) return authorized.response;
-  const posts = await Posts.listNewestFirst(authorized.page.id);
-  return Response.json({ posts: posts.map(postJson) });
+  return Response.json({ posts: await PageApi.listPosts(authorized.page) });
 }
 
 // Reads a create request: a JSON body, or multipart/form-data with that JSON
@@ -97,51 +90,13 @@ export async function POST(
     );
   }
 
-  const allowed = await Posts.countNew(page.id);
-  if (!allowed.ok) {
-    const response = apiError(
-      429,
-      "too_many_posts",
-      `This page has had ${POSTS_PER_DAY.limit} posts in the last day, the most it can have, so nothing was published. Try again in ${allowed.retryAfterMinutes} ${allowed.retryAfterMinutes === 1 ? "minute" : "minutes"}.`,
-    );
-    response.headers.set("Retry-After", String(allowed.retryAfterMinutes * 60));
-    return response;
-  }
-
-  let post;
-  try {
-    post = await Posts.create(page.id, input.value, body.photos);
-  } catch (error) {
-    console.error(
-      `POST /api/pages/${page.slug}/posts: inserting post into Turso failed`,
-      error,
-    );
-    return apiError(
-      500,
-      "save_failed",
-      "The post couldn't be saved, so nothing was published. Try again in a moment.",
-    );
-  }
-
-  // Expire immediately so the next page load shows the new post.
-  revalidateTag(Posts.tagFor(page.id), { expire: 0 });
-  await trackServerEvent("Post published", {
-    notify: input.value.notify,
-    via: "api",
-  });
-  // Over the monthly email budget, subscribers aren't emailed (lib/email-budget.ts).
-  const emailPaused = input.value.notify && (await Email.isPaused("update"));
-  if (input.value.notify) {
-    const title = post.title;
-    after(() =>
-      Promise.all([
-        Push.isEnabled() ? Push.notifyNewUpdate(page, title) : null,
-        Email.isEnabled() ? Subscribers.notifyNewUpdate(page, title) : null,
-      ]),
-    );
-  }
-  return Response.json(
-    { post: postJson(post), notified: input.value.notify, emailPaused },
-    { status: 201 },
+  const created = await PageApi.createPost(
+    page,
+    input.value,
+    body.photos,
+    "api",
   );
+  return created.ok
+    ? Response.json(created.value, { status: 201 })
+    : failureResponse(created.error);
 }

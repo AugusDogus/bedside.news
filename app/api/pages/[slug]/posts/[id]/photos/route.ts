@@ -1,4 +1,5 @@
 import { revalidateTag } from "next/cache";
+import { PageApi } from "@/lib/page-api";
 import { PHOTO_LIMITS } from "@/lib/photo-input";
 import { Photos } from "@/lib/photos";
 import { Posts } from "@/lib/posts";
@@ -7,7 +8,6 @@ import {
   authorize,
   isMultipart,
   parseId,
-  photoJson,
   readForm,
 } from "@/lib/posts-api";
 
@@ -27,7 +27,7 @@ export async function POST(
     return apiError(
       404,
       "not_found",
-      `No post with id ${rawId} on this page. List posts with GET /api/pages/${slug}/posts to find the right id.`,
+      `No post with id ${rawId} on this page. List the page's posts to find the right id.`,
     );
   }
   if (!isMultipart(request)) {
@@ -81,5 +81,5 @@ export async function POST(
     );
   }
   revalidateTag(Posts.tagFor(page.id), { expire: 0 });
-  return Response.json({ photos: saved.map(photoJson) }, { status: 201 });
+  return Response.json({ photos: saved.map(PageApi.photoJson) }, { status: 201 });
 }
